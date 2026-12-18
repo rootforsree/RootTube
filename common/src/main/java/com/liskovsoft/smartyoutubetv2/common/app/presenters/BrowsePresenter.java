@@ -416,10 +416,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         mCurrentVideo = item;
     }
 
-    @Override
     private String mLastClickedVideoId;
     private long mLastClickMs;
 
+    @Override
     public void onVideoItemClicked(Video item) {
         if (getContext() == null || item == null) {
             return;
