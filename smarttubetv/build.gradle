@@ -89,6 +89,16 @@ android {
     }
 
     signingConfigs {
+        // Videos: pinned debug key committed in repo root so every CI build
+        // signs identically and installs over the previous build. Without
+        // this, each CI runner generates a fresh debug key and updates fail
+        // with INSTALL_FAILED_UPDATE_INCOMPATIBLE.
+        debug {
+            storeFile = file("../videos-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         release {
             if (keystorePropertiesFile.exists()) {
                 storeFile = file(keystoreProperties['storeFile'])
@@ -115,6 +125,8 @@ android {
         debug {
             if (keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release
+            } else {
+                signingConfig signingConfigs.debug
             }
         }
     }
