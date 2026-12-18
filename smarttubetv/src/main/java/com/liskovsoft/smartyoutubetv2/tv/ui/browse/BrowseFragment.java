@@ -130,12 +130,15 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             // Sidebar shows without entrance animation.
         }
 
-        setupSidebarCollapse(root);
+        // Headers child fragment view is created async; retry until it exists.
+        root.postDelayed(() -> setupSidebarCollapse(root), 500);
+        root.postDelayed(() -> setupSidebarCollapse(root), 2000);
 
         return root;
     }
 
     private boolean mSidebarExpanded = true;
+    private boolean mSidebarCollapseSetup = false;
 
     /**
      * YouTube TV sidebar behavior: icon rail when focus is in content,
@@ -144,9 +147,12 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
      */
     private void setupSidebarCollapse(View root) {
         try {
+            if (mSidebarCollapseSetup) return;
             if (getHeadersSupportFragment() == null) return;
             final View headersView = getHeadersSupportFragment().getView();
             if (headersView == null) return;
+            mSidebarCollapseSetup = true;
+            headersView.setBackgroundColor(0x00000000);
             // Initial state: content holds focus on launch, no focus-change
             // event fires, so collapse to rail explicitly.
             headersView.post(() -> setSidebarExpanded(headersView, false));
