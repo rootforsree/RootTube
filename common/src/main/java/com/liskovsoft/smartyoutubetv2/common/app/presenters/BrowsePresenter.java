@@ -38,6 +38,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGrou
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.common.misc.AppDataSourceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.BrowseProcessorManager;
+import com.liskovsoft.smartyoutubetv2.common.misc.HackerTubeCatalog;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.AccountChangeListener;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
@@ -67,6 +68,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private final Map<Integer, Observable<List<MediaGroup>>> mRowMapping;
     private final Map<Integer, Callable<List<SettingsItem>>> mSettingsGridMapping;
     private final Map<Integer, Callable<List<Video>>> mLocalGridMappings;
+    private final Map<Integer, Callable<List<VideoGroup>>> mLocalRowMappings;
     private final Map<Integer, BrowseSection> mSectionsMapping;
     private final AppDataSourceManager mDataSourcePresenter;
     private final BrowseProcessorManager mBrowseProcessor;
@@ -87,6 +89,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         mRowMapping = new HashMap<>();
         mSettingsGridMapping = new HashMap<>();
         mLocalGridMappings = new HashMap<>();
+        mLocalRowMappings = new HashMap<>();
         mSectionsMapping = new HashMap<>();
         MediaServiceManager.instance().addAccountListener(this);
 
@@ -183,29 +186,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private void initSectionMapping() {
-        String country = LocaleUtility.getCurrentLocale(getContext()).getCountry();
-        int uploadsType = getMainUIData().isUploadsOldLookEnabled() ? BrowseSection.TYPE_GRID : BrowseSection.TYPE_MULTI_GRID;
-
+        // Videos app: HackerTube catalog only. No YouTube home/subscriptions/trending.
         mSectionsMapping.put(MediaGroup.TYPE_HOME, new BrowseSection(MediaGroup.TYPE_HOME, getContext().getString(R.string.header_home), BrowseSection.TYPE_ROW, R.drawable.icon_home, false));
-        mSectionsMapping.put(MediaGroup.TYPE_SHORTS, new BrowseSection(MediaGroup.TYPE_SHORTS, getContext().getString(R.string.header_shorts), BrowseSection.TYPE_SHORTS_GRID, R.drawable.icon_shorts));
-        mSectionsMapping.put(MediaGroup.TYPE_TRENDING, new BrowseSection(MediaGroup.TYPE_TRENDING, getContext().getString(R.string.header_trending), BrowseSection.TYPE_ROW, R.drawable.icon_trending));
-        mSectionsMapping.put(MediaGroup.TYPE_KIDS_HOME, new BrowseSection(MediaGroup.TYPE_KIDS_HOME, getContext().getString(R.string.header_kids_home), BrowseSection.TYPE_ROW, R.drawable.icon_kids_home));
-        mSectionsMapping.put(MediaGroup.TYPE_SPORTS, new BrowseSection(MediaGroup.TYPE_SPORTS, getContext().getString(R.string.header_sports), BrowseSection.TYPE_ROW, R.drawable.icon_sports));
-        mSectionsMapping.put(MediaGroup.TYPE_LIVE, new BrowseSection(MediaGroup.TYPE_LIVE, getContext().getString(R.string.badge_live), BrowseSection.TYPE_ROW, R.drawable.icon_live));
-        mSectionsMapping.put(MediaGroup.TYPE_MY_VIDEOS, new BrowseSection(MediaGroup.TYPE_MY_VIDEOS, getContext().getString(R.string.my_videos), BrowseSection.TYPE_GRID, R.drawable.icon_playlist));
-        mSectionsMapping.put(MediaGroup.TYPE_GAMING, new BrowseSection(MediaGroup.TYPE_GAMING, getContext().getString(R.string.header_gaming), BrowseSection.TYPE_ROW, R.drawable.icon_gaming));
-        if (!Helpers.equalsAny(country, "RU", "BY")) {
-            mSectionsMapping.put(MediaGroup.TYPE_NEWS, new BrowseSection(MediaGroup.TYPE_NEWS, getContext().getString(R.string.header_news), BrowseSection.TYPE_ROW, R.drawable.icon_news));
-        }
-        mSectionsMapping.put(MediaGroup.TYPE_MUSIC, new BrowseSection(MediaGroup.TYPE_MUSIC, getContext().getString(R.string.header_music), BrowseSection.TYPE_ROW, R.drawable.icon_music));
-        mSectionsMapping.put(MediaGroup.TYPE_CHANNEL_UPLOADS, new BrowseSection(MediaGroup.TYPE_CHANNEL_UPLOADS, getContext().getString(R.string.header_channels), uploadsType, R.drawable.icon_channels, false));
-        mSectionsMapping.put(MediaGroup.TYPE_SUBSCRIPTIONS, new BrowseSection(MediaGroup.TYPE_SUBSCRIPTIONS, getContext().getString(R.string.header_subscriptions), BrowseSection.TYPE_GRID, R.drawable.icon_subscriptions, false));
-        mSectionsMapping.put(MediaGroup.TYPE_HISTORY, new BrowseSection(MediaGroup.TYPE_HISTORY, getContext().getString(R.string.header_history), BrowseSection.TYPE_GRID, R.drawable.icon_history, true));
-        mSectionsMapping.put(MediaGroup.TYPE_BLOCKED_CHANNELS,
-                new BrowseSection(MediaGroup.TYPE_BLOCKED_CHANNELS, getContext().getString(R.string.header_blocked_channels), BrowseSection.TYPE_GRID, R.drawable.icon_blocked_channels, false));
-        mSectionsMapping.put(MediaGroup.TYPE_USER_PLAYLISTS, new BrowseSection(MediaGroup.TYPE_USER_PLAYLISTS, getContext().getString(R.string.header_playlists), BrowseSection.TYPE_ROW, R.drawable.icon_playlist, false));
-        mSectionsMapping.put(MediaGroup.TYPE_NOTIFICATIONS, new BrowseSection(MediaGroup.TYPE_NOTIFICATIONS, getContext().getString(R.string.header_notifications), BrowseSection.TYPE_GRID, R.drawable.icon_notification, false));
-        mSectionsMapping.put(MediaGroup.TYPE_PLAYBACK_QUEUE, new BrowseSection(MediaGroup.TYPE_PLAYBACK_QUEUE, getContext().getString(R.string.playback_queue_category_title), BrowseSection.TYPE_GRID, R.drawable.icon_queue, false));
+        mSectionsMapping.put(HackerTubeCatalog.SECTION_CATEGORIES, new BrowseSection(HackerTubeCatalog.SECTION_CATEGORIES, "Categories", BrowseSection.TYPE_ROW, R.drawable.icon_playlist, false));
+        mSectionsMapping.put(MediaGroup.TYPE_HISTORY, new BrowseSection(MediaGroup.TYPE_HISTORY, getContext().getString(R.string.header_history), BrowseSection.TYPE_GRID, R.drawable.icon_history, false));
 
         if (getSidebarService().isSettingsSectionEnabled()) {
             mSectionsMapping.put(MediaGroup.TYPE_SETTINGS, new BrowseSection(MediaGroup.TYPE_SETTINGS, getContext().getString(R.string.header_settings), BrowseSection.TYPE_SETTINGS_GRID, R.drawable.icon_settings));
@@ -213,22 +197,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private void initRowAndGridMapping() {
-        mRowMapping.put(MediaGroup.TYPE_HOME, getContentService().getHomeObserve());
-        mRowMapping.put(MediaGroup.TYPE_TRENDING, getContentService().getTrendingObserve());
-        mRowMapping.put(MediaGroup.TYPE_KIDS_HOME, getContentService().getKidsHomeObserve());
-        mRowMapping.put(MediaGroup.TYPE_SPORTS, getContentService().getSportsObserve());
-        mRowMapping.put(MediaGroup.TYPE_LIVE, getContentService().getLiveObserve());
-        mRowMapping.put(MediaGroup.TYPE_NEWS, getContentService().getNewsObserve());
-        mRowMapping.put(MediaGroup.TYPE_MUSIC, getContentService().getMusicObserve());
-        mRowMapping.put(MediaGroup.TYPE_GAMING, getContentService().getGamingObserve());
-        mRowMapping.put(MediaGroup.TYPE_USER_PLAYLISTS, getContentService().getPlaylistRowsObserve());
-
-        mGridMapping.put(MediaGroup.TYPE_SHORTS, getContentService().getShortsObserve());
-        mGridMapping.put(MediaGroup.TYPE_SUBSCRIPTIONS, getContentService().getSubscriptionsObserve());
-        mGridMapping.put(MediaGroup.TYPE_HISTORY, getContentService().getHistoryObserve());
-        mGridMapping.put(MediaGroup.TYPE_CHANNEL_UPLOADS, getContentService().getSubscribedChannelsByNewContentObserve());
-        mGridMapping.put(MediaGroup.TYPE_NOTIFICATIONS, getNotificationsService().getNotificationItemsObserve());
-        mGridMapping.put(MediaGroup.TYPE_MY_VIDEOS, getContentService().getMyVideosObserve());
+        // All browse data is the bundled HackerTube catalog.
     }
 
     private void initPinnedSections() {
@@ -267,8 +236,26 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private void initLocalGridMapping() {
-        mLocalGridMappings.put(MediaGroup.TYPE_PLAYBACK_QUEUE, () -> Playlist.instance().getAllReversed());
-        mLocalGridMappings.put(MediaGroup.TYPE_BLOCKED_CHANNELS, this::getBlockedChannels);
+        mLocalGridMappings.put(MediaGroup.TYPE_HISTORY, () -> HackerTubeCatalog.history(getContext()));
+        mLocalRowMappings.put(MediaGroup.TYPE_HOME,
+                () -> HackerTubeCatalog.homeRows(getContext(), mSectionsMapping.get(MediaGroup.TYPE_HOME)));
+        mLocalRowMappings.put(HackerTubeCatalog.SECTION_CATEGORIES,
+                () -> HackerTubeCatalog.categoryRows(getContext(), mSectionsMapping.get(HackerTubeCatalog.SECTION_CATEGORIES)));
+    }
+
+    private void updateLocalRows(BrowseSection section) {
+        disposeActions();
+        getView().showProgressBar(true);
+        VideoGroup firstGroup = VideoGroup.from(section);
+        firstGroup.setAction(VideoGroup.ACTION_REPLACE);
+        getView().updateSection(firstGroup);
+        List<VideoGroup> rows = Helpers.get(mLocalRowMappings.get(section.getId()));
+        if (rows != null) {
+            for (VideoGroup row : rows) {
+                getView().updateSection(row);
+            }
+        }
+        getView().showProgressBar(false);
     }
 
     private List<Video> getBlockedChannels() {
@@ -307,7 +294,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
         // Empty Home on first run fix. Switch to something non-empty.
         if (!getSignInService().isSigned() && VideoStateService.instance(getContext()).isEmpty()) {
-            bootSectionId = MediaGroup.TYPE_MUSIC;
+            bootSectionId = MediaGroup.TYPE_HOME;
         }
 
         int index = 0;
@@ -539,16 +526,9 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     public void enableAllSections(boolean enable) {
-        enableSection(MediaGroup.TYPE_HISTORY, enable);
-        enableSection(MediaGroup.TYPE_USER_PLAYLISTS, enable);
-        enableSection(MediaGroup.TYPE_SUBSCRIPTIONS, enable);
-        enableSection(MediaGroup.TYPE_CHANNEL_UPLOADS, enable);
-        enableSection(MediaGroup.TYPE_GAMING, enable);
-        enableSection(MediaGroup.TYPE_MUSIC, enable);
-        enableSection(MediaGroup.TYPE_NEWS, enable);
         enableSection(MediaGroup.TYPE_HOME, enable);
-        enableSection(MediaGroup.TYPE_TRENDING, enable);
-        enableSection(MediaGroup.TYPE_SHORTS, enable);
+        enableSection(HackerTubeCatalog.SECTION_CATEGORIES, enable);
+        enableSection(MediaGroup.TYPE_HISTORY, enable);
     }
 
     public void enableSection(int sectionId, boolean enable) {
@@ -657,8 +637,12 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                 }
                 break;
             case BrowseSection.TYPE_ROW:
-                Observable<List<MediaGroup>> groups = mRowMapping.get(section.getId());
-                updateVideoRows(section, groups, section.isAuthOnly());
+                if (mLocalRowMappings.containsKey(section.getId())) {
+                    updateLocalRows(section);
+                } else {
+                    Observable<List<MediaGroup>> groups = mRowMapping.get(section.getId());
+                    updateVideoRows(section, groups, section.isAuthOnly());
+                }
                 break;
             case BrowseSection.TYPE_SETTINGS_GRID:
                 Callable<List<SettingsItem>> items = mSettingsGridMapping.get(section.getId());
@@ -829,7 +813,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
-        if (getCurrentSection() != null && mLocalGridMappings.containsKey(getCurrentSection().getId())) {
+        if (getCurrentSection() != null && (mLocalGridMappings.containsKey(getCurrentSection().getId()) || mLocalRowMappings.containsKey(getCurrentSection().getId()))) {
             Log.d(TAG, "Local grid section doesn't assume a continuation...");
             return;
         }

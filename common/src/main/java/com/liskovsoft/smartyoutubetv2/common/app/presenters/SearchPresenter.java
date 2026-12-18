@@ -20,6 +20,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMe
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGroupPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SearchView;
 import com.liskovsoft.smartyoutubetv2.common.misc.BrowseProcessorManager;
+import com.liskovsoft.smartyoutubetv2.common.misc.HackerTubeCatalog;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
 import com.liskovsoft.smartyoutubetv2.common.utils.AppDialogUtil;
@@ -169,42 +170,26 @@ public class SearchPresenter extends BasePresenter<SearchView> implements VideoG
     }
 
     private void loadSearchResult(String searchText) {
-        Log.d(TAG, "Start search for '%s'", searchText);
-
+        // Videos app: search the bundled HackerTube catalog only.
+        Log.d(TAG, "Start catalog search for '%s'", searchText);
         disposeActions();
         getView().showProgressBar(true);
-
-        ContentService contentService = getContentService();
-
         getView().clearSearch();
-
-        mLoadAction = contentService.getSearchObserve(searchText,
-                mUploadDateOptions | mDurationOptions | mTypeOptions | mFeatureOptions | mSortingOptions)
-                .subscribe(
-                        mediaGroups -> {
-                            Log.d(TAG, "Receiving results for '%s'", searchText);
-                            for (MediaGroup mediaGroup : mediaGroups) {
-                                VideoGroup group = VideoGroup.from(mediaGroup);
-                                startPlayFirstVideo(group);
-                                getView().updateSearch(group);
-                                mBrowseProcessor.process(group);
-                            }
-                        },
-                        error -> {
-                            Log.e(TAG, "loadSearchData error: %s", error.getMessage());
-                            if (getView() != null) {
-                                getView().showProgressBar(false);
-                            }
-                        },
-                        () -> {
-                            if (getView() != null) {
-                                getView().showProgressBar(false);
-                            }
-                        }
-                );
+        VideoGroup group = new VideoGroup();
+        group.setTitle(searchText);
+        for (Video video : HackerTubeCatalog.search(getContext(), searchText)) {
+            group.add(video);
+        }
+        startPlayFirstVideo(group);
+        getView().updateSearch(group);
+        getView().showProgressBar(false);
     }
 
     private void continueGroup(VideoGroup group) {
+        // Local catalog results have no continuation.
+        if (true) {
+            return;
+        }
         if (RxHelper.isAnyActionRunning(mScrollAction)) {
             return;
         }
