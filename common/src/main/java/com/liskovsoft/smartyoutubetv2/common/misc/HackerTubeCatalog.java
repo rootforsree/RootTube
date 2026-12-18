@@ -34,6 +34,10 @@ import java.util.Set;
  */
 public class HackerTubeCatalog {
     public static final int SECTION_CATEGORIES = 29;
+    /** Sidebar action sections: open panel/search, never render rows. */
+    public static final int SECTION_FILTERS = 28;
+    public static final int SECTION_SEARCH = 27;
+    public static final int SECTION_PROFILE = 26;
 
     public static final String PREFS_NAME = "videos_catalog";
 
@@ -41,6 +45,8 @@ public class HackerTubeCatalog {
     public static final int SORT_BEST = 0;
     /** Sort by last HN recommendation year, newest first, then score. */
     public static final int SORT_LATEST = 1;
+    /** Sort by real YouTube publish date, newest first, then score. */
+    public static final int SORT_DATE = 2;
 
     private static final String KEY_SORT_MODE = "sort_mode";
     private static final String KEY_FILTER_LEVEL = "filter_level";
@@ -56,6 +62,7 @@ public class HackerTubeCatalog {
         int recommenders;
         int lastYear;
         int firstYear;
+        String publishDate;
     }
 
     private static synchronized List<Entry> entries(Context context) {
@@ -88,6 +95,7 @@ public class HackerTubeCatalog {
                 e.lastYear = o.optInt("ly");
                 e.firstYear = o.optInt("fy");
                 e.shelf = o.optString("sl");
+                e.publishDate = o.optString("pd");
                 if (!e.vid.isEmpty() && !e.title.isEmpty()) {
                     list.add(e);
                 }
@@ -104,26 +112,26 @@ public class HackerTubeCatalog {
         return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
     }
 
-    /** Current sort mode: {@link #SORT_BEST} or {@link #SORT_LATEST}. */
+    /** Current sort mode. Default for new installs: Latest date. */
     public static int getSortMode(Context context) {
-        return prefs(context).getInt(KEY_SORT_MODE, SORT_BEST) == SORT_LATEST
-                ? SORT_LATEST : SORT_BEST;
+        int mode = prefs(context).getInt(KEY_SORT_MODE, SORT_DATE);
+        return mode == SORT_BEST || mode == SORT_LATEST ? mode : SORT_DATE;
     }
 
     public static void setSortMode(Context context, int sortMode) {
-        prefs(context).edit()
-                .putInt(KEY_SORT_MODE, sortMode == SORT_LATEST ? SORT_LATEST : SORT_BEST)
-                .apply();
+        prefs(context).edit().putInt(KEY_SORT_MODE, sortMode).apply();
     }
 
     /** "Best" or "Latest", for the current sort mode. */
     public static String sortLabel(Context context) {
-        return getSortMode(context) == SORT_LATEST ? "Latest" : "Best";
+        return getSortMode(context) == SORT_BEST ? "Best" : "Latest";
     }
 
     /** Full sort name shown in the filter panel and Home summary. */
     public static String sortDisplayName(Context context) {
-        return getSortMode(context) == SORT_LATEST ? "Latest on HN" : "Best score";
+        int mode = getSortMode(context);
+        return mode == SORT_DATE ? "Latest date"
+                : mode == SORT_LATEST ? "Latest on HN" : "Best score";
     }
 
     /** Display form of a raw catalog value: "intro" -> "Intro". */
@@ -320,7 +328,15 @@ public class HackerTubeCatalog {
                 result.add(e);
             }
         }
-        if (getSortMode(context) == SORT_LATEST) {
+        if (getSortMode(context) == SORT_DATE) {
+            Collections.sort(result, (a, b) -> {
+                // ISO dates compare lexicographically; missing dates sort last.
+                String da = a.publishDate == null ? "" : a.publishDate;
+                String db = b.publishDate == null ? "" : b.publishDate;
+                int byDate = db.compareTo(da);
+                return byDate != 0 ? byDate : Double.compare(b.score, a.score);
+            });
+        } else if (getSortMode(context) == SORT_LATEST) {
             Collections.sort(result, (a, b) -> {
                 int byYear = Integer.compare(b.lastYear, a.lastYear);
                 return byYear != 0 ? byYear : Double.compare(b.score, a.score);
@@ -336,13 +352,44 @@ public class HackerTubeCatalog {
         v.videoId = e.vid;
         v.title = e.title;
         v.author = e.channel;
-        v.secondTitle = e.channel + "  ·  HN score " + (e.score == Math.floor(e.score)
+        v.secondTitle = e.channel
+                + (e.publishDate != null && e.publishDate.length() >= 10
+                        ? "  ·  " + formatDate(e.publishDate) + " (" + relativeDate(e.publishDate) + ")" : "")
+                + "  ·  HN score " + (e.score == Math.floor(e.score)
                 ? String.valueOf((int) e.score) : String.valueOf(e.score));
         String thumb = "https://i.ytimg.com/vi/" + e.vid + "/hqdefault.jpg";
         v.cardImageUrl = thumb;
         v.bgImageUrl = thumb;
         v.percentWatched = -1;
         return v;
+    }
+
+    /** "2016-08-05" -> "Aug 5, 2016". */
+    private static String formatDate(String iso) {
+        String[] months = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+        try {
+            int year = Integer.parseInt(iso.substring(0, 4));
+            int month = Integer.parseInt(iso.substring(5, 7));
+            int day = Integer.parseInt(iso.substring(8, 10));
+            return months[month - 1] + " " + day + ", " + year;
+        } catch (Exception e) {
+            return iso;
+        }
+    }
+
+    /** "2016-08-05" -> "9y ago" / "7mo ago" / "5d ago", YouTube TV style. */
+    private static String relativeDate(String iso) {
+        try {
+            java.time.LocalDate date = java.time.LocalDate.parse(iso.substring(0, 10));
+            long days = java.time.temporal.ChronoUnit.DAYS.between(date, java.time.LocalDate.now());
+            if (days < 1) return "today";
+            if (days < 30) return days + "d ago";
+            if (days < 365) return (days / 30) + "mo ago";
+            return (days / 365) + "y ago";
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     private static VideoGroup group(BrowseSection section, String title, int position, List<Entry> entries, int limit) {
@@ -378,7 +425,7 @@ public class HackerTubeCatalog {
      * Rows left empty by the filters are skipped.
      */
 
-    public static final String ACTION_PREFIX = "videos-action:";
+    public static final String ACTION_PREFIX = "videos-action:"; // legacy, no grid card anymore
 
     private static Video actionCard(String action, String title, String subtitle) {
         Video v = new Video();
@@ -406,7 +453,7 @@ public class HackerTubeCatalog {
     public static List<VideoGroup> homeRows(Context context, BrowseSection section) {
         List<VideoGroup> rows = new ArrayList<>();
         int pos = 0;
-        rows.add(sortFilterRow(context, section, pos++));
+        // Sort & filters lives in the sidebar, never as a fake video card.
 
         List<Video> continueWatching = continueWatching(context);
         if (!continueWatching.isEmpty()) {
@@ -421,7 +468,8 @@ public class HackerTubeCatalog {
 
         List<Entry> all = filteredSorted(context);
         if (!all.isEmpty()) {
-            String title = getSortMode(context) == SORT_LATEST ? "Latest videos" : "Best videos";
+            String title = getSortMode(context) == SORT_BEST ? "Best videos"
+                    : getSortMode(context) == SORT_DATE ? "Latest videos" : "Latest on HN";
             rows.add(group(section, title, pos++, all, 60));
         }
 

@@ -8,6 +8,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
+import android.animation.ValueAnimator;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
@@ -129,7 +130,72 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             // Sidebar shows without entrance animation.
         }
 
+        setupSidebarCollapse(root);
+
         return root;
+    }
+
+    private boolean mSidebarExpanded = true;
+
+    /**
+     * YouTube TV sidebar behavior: icon rail when focus is in content,
+     * expanded labeled sidebar when focus moves into the sidebar.
+     * Width animates; labels fade with it.
+     */
+    private void setupSidebarCollapse(View root) {
+        try {
+            if (getHeadersSupportFragment() == null) return;
+            final View headersView = getHeadersSupportFragment().getView();
+            if (headersView == null) return;
+            root.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, newFocus) -> {
+                boolean inSidebar = false;
+                View v = newFocus;
+                while (v != null) {
+                    if (v == headersView) { inSidebar = true; break; }
+                    v = v.getParent() instanceof View ? (View) v.getParent() : null;
+                }
+                setSidebarExpanded(headersView, inSidebar);
+            });
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void setSidebarExpanded(View headersView, boolean expanded) {
+        if (expanded == mSidebarExpanded && headersView.getLayoutParams() != null
+                && headersView.getLayoutParams().width > 0) {
+            // still sync labels on first call
+        }
+        mSidebarExpanded = expanded;
+        float density = headersView.getResources().getDisplayMetrics().density;
+        int target = (int) ((expanded ? 300 : 96) * density);
+        int current = headersView.getWidth();
+        if (current <= 0) current = target;
+        if (current != target) {
+            ValueAnimator animator = ValueAnimator.ofInt(current, target);
+            animator.setDuration(220);
+            animator.setInterpolator(new DecelerateInterpolator());
+            animator.addUpdateListener(a -> {
+                ViewGroup.LayoutParams lp = headersView.getLayoutParams();
+                if (lp != null) {
+                    lp.width = (int) a.getAnimatedValue();
+                    headersView.setLayoutParams(lp);
+                }
+            });
+            animator.start();
+        }
+        setHeaderLabelsVisible(headersView, expanded);
+    }
+
+    private void setHeaderLabelsVisible(View view, boolean visible) {
+        if (view.getId() == R.id.header_label) {
+            view.setVisibility(visible ? View.VISIBLE : View.GONE);
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                setHeaderLabelsVisible(group.getChildAt(i), visible);
+            }
+        }
     }
 
     @Override

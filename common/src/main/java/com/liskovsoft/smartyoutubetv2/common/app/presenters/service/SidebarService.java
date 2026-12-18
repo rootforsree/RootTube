@@ -237,9 +237,12 @@ public class SidebarService implements ProfileChangeListener {
 
     private void initSections() {
         // Videos app: Home, Categories, History, Settings only.
+        mDefaultSections.put(R.string.header_profile, com.liskovsoft.smartyoutubetv2.common.misc.HackerTubeCatalog.SECTION_PROFILE);
+        mDefaultSections.put(R.string.header_search, com.liskovsoft.smartyoutubetv2.common.misc.HackerTubeCatalog.SECTION_SEARCH);
         mDefaultSections.put(R.string.header_home, MediaGroup.TYPE_HOME);
-        mDefaultSections.put(R.string.header_playlists, com.liskovsoft.smartyoutubetv2.common.misc.HackerTubeCatalog.SECTION_CATEGORIES);
         mDefaultSections.put(R.string.header_history, MediaGroup.TYPE_HISTORY);
+        mDefaultSections.put(R.string.header_playlists, com.liskovsoft.smartyoutubetv2.common.misc.HackerTubeCatalog.SECTION_CATEGORIES);
+        mDefaultSections.put(R.string.header_filters, com.liskovsoft.smartyoutubetv2.common.misc.HackerTubeCatalog.SECTION_FILTERS);
         mDefaultSections.put(R.string.header_settings, MediaGroup.TYPE_SETTINGS);
     }
 

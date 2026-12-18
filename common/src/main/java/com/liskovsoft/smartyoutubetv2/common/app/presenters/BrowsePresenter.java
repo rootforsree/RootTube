@@ -189,9 +189,13 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     private void initSectionMapping() {
         // Videos app: HackerTube catalog only. No YouTube home/subscriptions/trending.
+        // YouTube TV layout: Search, Home, Library, Categories, Sort & filters, Settings.
+        mSectionsMapping.put(HackerTubeCatalog.SECTION_PROFILE, new BrowseSection(HackerTubeCatalog.SECTION_PROFILE, "Sree Charan Reddy", BrowseSection.TYPE_ROW, R.drawable.icon_profile, false));
+        mSectionsMapping.put(HackerTubeCatalog.SECTION_SEARCH, new BrowseSection(HackerTubeCatalog.SECTION_SEARCH, "Search", BrowseSection.TYPE_ROW, R.drawable.icon_search, false));
         mSectionsMapping.put(MediaGroup.TYPE_HOME, new BrowseSection(MediaGroup.TYPE_HOME, getContext().getString(R.string.header_home), BrowseSection.TYPE_ROW, R.drawable.icon_home, false));
+        mSectionsMapping.put(MediaGroup.TYPE_HISTORY, new BrowseSection(MediaGroup.TYPE_HISTORY, "Library", BrowseSection.TYPE_GRID, R.drawable.icon_history, false));
         mSectionsMapping.put(HackerTubeCatalog.SECTION_CATEGORIES, new BrowseSection(HackerTubeCatalog.SECTION_CATEGORIES, "Categories", BrowseSection.TYPE_ROW, R.drawable.icon_playlist, false));
-        mSectionsMapping.put(MediaGroup.TYPE_HISTORY, new BrowseSection(MediaGroup.TYPE_HISTORY, getContext().getString(R.string.header_history), BrowseSection.TYPE_GRID, R.drawable.icon_history, false));
+        mSectionsMapping.put(HackerTubeCatalog.SECTION_FILTERS, new BrowseSection(HackerTubeCatalog.SECTION_FILTERS, "Sort & filters", BrowseSection.TYPE_ROW, R.drawable.icon_filter, false));
 
         if (getSidebarService().isSettingsSectionEnabled()) {
             mSectionsMapping.put(MediaGroup.TYPE_SETTINGS, new BrowseSection(MediaGroup.TYPE_SETTINGS, getContext().getString(R.string.header_settings), BrowseSection.TYPE_SETTINGS_GRID, R.drawable.icon_settings));
@@ -469,6 +473,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         AppDialogPresenter panel = AppDialogPresenter.instance(context);
 
         List<OptionItem> sortOptions = new ArrayList<>();
+        sortOptions.add(UiOptionItem.from("Latest date",
+                "Newest YouTube publish date first",
+                option -> HackerTubeCatalog.setSortMode(context, HackerTubeCatalog.SORT_DATE),
+                HackerTubeCatalog.getSortMode(context) == HackerTubeCatalog.SORT_DATE));
         sortOptions.add(UiOptionItem.from("Best score",
                 "Highest Hacker News score first",
                 option -> HackerTubeCatalog.setSortMode(context, HackerTubeCatalog.SORT_BEST),
@@ -574,6 +582,19 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     @Override
     public void onSectionFocused(int sectionId) {
+        // Sidebar action items: open panel/search over current content,
+        // never switch the content section to an empty row page.
+        if (sectionId == HackerTubeCatalog.SECTION_PROFILE) {
+            return; // profile row is branding, like YouTube TV
+        }
+        if (sectionId == HackerTubeCatalog.SECTION_FILTERS) {
+            showSortFilterPanel();
+            return;
+        }
+        if (sectionId == HackerTubeCatalog.SECTION_SEARCH) {
+            SearchPresenter.instance(getContext()).startSearch(null);
+            return;
+        }
         saveSelectedItems(); // save previous state
         mCurrentSection = findSectionById(sectionId);
         mCurrentVideo = null; // fast scroll through the sections (fix empty selected item)
