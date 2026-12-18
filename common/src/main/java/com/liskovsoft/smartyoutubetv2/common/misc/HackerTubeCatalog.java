@@ -364,17 +364,21 @@ public class HackerTubeCatalog {
         return v;
     }
 
-    /** "2016-08-05" -> "Aug 5, 2016". */
-    private static String formatDate(String iso) {
-        String[] months = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
-                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    /** "2016-08-05" -> "9y ago" / "7mo ago" / "5d ago", YouTube TV style. */
+    private static String relativeDate(String iso) {
         try {
             int year = Integer.parseInt(iso.substring(0, 4));
             int month = Integer.parseInt(iso.substring(5, 7));
             int day = Integer.parseInt(iso.substring(8, 10));
-            return months[month - 1] + " " + day + ", " + year;
+            java.util.Calendar then = java.util.Calendar.getInstance();
+            then.set(year, month - 1, day, 0, 0, 0);
+            long days = (System.currentTimeMillis() - then.getTimeInMillis()) / 86400000L;
+            if (days < 1) return "today";
+            if (days < 30) return days + "d ago";
+            if (days < 365) return (days / 30) + "mo ago";
+            return (days / 365) + "y ago";
         } catch (Exception e) {
-            return iso;
+            return "";
         }
     }
 
