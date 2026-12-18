@@ -63,16 +63,7 @@ public abstract class LongClickPresenter extends Presenter {
     public void onUnbindViewHolder(ViewHolder viewHolder) {
         viewHolder.view.setOnClickListener(null);
         if (mLongPressedListener != null) {
-            // Videos fix: leanback swallows OK on the initially selected
-        // first card (position 0) in browse rows. Forward direct clicks;
-        // BrowsePresenter dedupes against the leanback click callback.
-        viewHolder.view.setOnClickListener(v -> {
-            if (mClickedListener != null) {
-                mClickedListener.onItemLongPressed(viewHolder, item);
-            }
-        });
-
-        viewHolder.view.setOnLongClickListener(null);
+            viewHolder.view.setOnLongClickListener(null);
         }
 
         if (mLongPressedListener != null) {
