@@ -173,14 +173,10 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         int target = (int) ((expanded ? 248 : 72) * density);
         int current = headersView.getWidth();
         if (current <= 0) current = target;
+        // Set width on root AND inner grid: both are fixed 248dp in
+        // lb_headers_fragment.xml, root alone does not shrink the panel.
+        applyHeadersWidth(headersView, target);
         if (!expanded) {
-            // Collapse immediately: animated width left a 248dp black
-            // headers panel covering the first card.
-            ViewGroup.LayoutParams lp = headersView.getLayoutParams();
-            if (lp != null && lp.width != target) {
-                lp.width = target;
-                headersView.setLayoutParams(lp);
-            }
             current = target;
         }
         if (current != target) {
@@ -197,6 +193,25 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             animator.start();
         }
         setHeaderLabelsVisible(headersView, expanded);
+    }
+
+    private void applyHeadersWidth(View headersView, int width) {
+        ViewGroup.LayoutParams lp = headersView.getLayoutParams();
+        if (lp != null && lp.width != width) {
+            lp.width = width;
+            headersView.setLayoutParams(lp);
+        }
+        int gridId = headersView.getResources().getIdentifier(
+                "browse_headers", "id", headersView.getContext().getPackageName());
+        View grid = gridId != 0 ? headersView.findViewById(gridId) : null;
+        if (grid != null) {
+            ViewGroup.LayoutParams glp = grid.getLayoutParams();
+            if (glp != null && glp.width != width) {
+                glp.width = width;
+                grid.setLayoutParams(glp);
+            }
+        }
+        headersView.requestLayout();
     }
 
     private void setHeaderLabelsVisible(View view, boolean visible) {
