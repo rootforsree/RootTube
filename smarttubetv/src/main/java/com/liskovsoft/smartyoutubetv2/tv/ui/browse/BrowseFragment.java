@@ -103,7 +103,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         // the headers view may not exist yet on some configurations.
         try {
             if (getHeadersSupportFragment() != null && getHeadersSupportFragment().getView() != null) {
-                getHeadersSupportFragment().getView().setBackgroundColor(0xFF0F0F0F);
+                getHeadersSupportFragment().getView().setBackgroundColor(0x00000000); // transparent: rail must not cover content
             }
         } catch (Exception e) {
             // Glass drawable not delivered yet; sidebar keeps its solid color.
@@ -170,6 +170,16 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         int target = (int) ((expanded ? 248 : 72) * density);
         int current = headersView.getWidth();
         if (current <= 0) current = target;
+        if (!expanded) {
+            // Collapse immediately: animated width left a 248dp black
+            // headers panel covering the first card.
+            ViewGroup.LayoutParams lp = headersView.getLayoutParams();
+            if (lp != null && lp.width != target) {
+                lp.width = target;
+                headersView.setLayoutParams(lp);
+            }
+            current = target;
+        }
         if (current != target) {
             ValueAnimator animator = ValueAnimator.ofInt(current, target);
             animator.setDuration(220);

@@ -189,7 +189,7 @@ public class HeadersSupportFragment extends BaseRowSupportFragment {
                 if (mHeadersEnabled) {
                     listView.setChildrenVisibility(View.VISIBLE);
                 } else {
-                    listView.setChildrenVisibility(View.INVISIBLE);
+                    listView.setChildrenVisibility(View.VISIBLE); // Videos: icon rail stays visible
                 }
             }
         }
