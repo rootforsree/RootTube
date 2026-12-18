@@ -12,7 +12,6 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -47,7 +46,7 @@ public class HackerTubeCatalog {
             while ((n = in.read(buf)) > 0) {
                 out.write(buf, 0, n);
             }
-            JSONArray arr = new JSONArray(out.toString(StandardCharsets.UTF_8.name()));
+            JSONArray arr = new JSONArray(out.toString("UTF-8"));
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject o = arr.getJSONObject(i);
                 Entry e = new Entry();
@@ -121,7 +120,12 @@ public class HackerTubeCatalog {
 
         Map<String, List<Entry>> byArea = new LinkedHashMap<>();
         for (Entry e : all) {
-            byArea.computeIfAbsent(e.area, k -> new ArrayList<>()).add(e);
+            List<Entry> areaList = byArea.get(e.area);
+            if (areaList == null) {
+                areaList = new ArrayList<>();
+                byArea.put(e.area, areaList);
+            }
+            areaList.add(e);
         }
         for (Map.Entry<String, List<Entry>> area : byArea.entrySet()) {
             rows.add(group(section, area.getKey(), pos++, area.getValue(), 40));
@@ -133,7 +137,12 @@ public class HackerTubeCatalog {
     public static List<VideoGroup> categoryRows(Context context, BrowseSection section) {
         Map<String, List<Entry>> byArea = new LinkedHashMap<>();
         for (Entry e : entries(context)) {
-            byArea.computeIfAbsent(e.area, k -> new ArrayList<>()).add(e);
+            List<Entry> areaList = byArea.get(e.area);
+            if (areaList == null) {
+                areaList = new ArrayList<>();
+                byArea.put(e.area, areaList);
+            }
+            areaList.add(e);
         }
         List<VideoGroup> rows = new ArrayList<>();
         int pos = 0;
