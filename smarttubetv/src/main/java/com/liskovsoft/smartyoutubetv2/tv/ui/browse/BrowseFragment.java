@@ -147,6 +147,9 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             if (getHeadersSupportFragment() == null) return;
             final View headersView = getHeadersSupportFragment().getView();
             if (headersView == null) return;
+            // Initial state: content holds focus on launch, no focus-change
+            // event fires, so collapse to rail explicitly.
+            headersView.post(() -> setSidebarExpanded(headersView, false));
             root.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, newFocus) -> {
                 boolean inSidebar = false;
                 View v = newFocus;
