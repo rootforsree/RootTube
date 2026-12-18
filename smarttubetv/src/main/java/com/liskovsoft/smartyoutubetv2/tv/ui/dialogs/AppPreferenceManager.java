@@ -174,6 +174,9 @@ public class AppPreferenceManager {
         pref.setEntries(prefData.entries);
         pref.setEntryValues(prefData.values);
         pref.setValue(prefData.defaultValue);
+        // Show the currently selected option under the group title, so the
+        // panel state is readable without opening each group.
+        pref.setSummary("%s");
 
         pref.setOnPreferenceChangeListener((preference, newValue) -> {
             for (OptionItem optionItem : category.options) {

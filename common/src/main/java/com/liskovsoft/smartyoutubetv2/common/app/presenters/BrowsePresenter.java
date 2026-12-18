@@ -25,6 +25,8 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.PasswordError;
 import com.liskovsoft.smartyoutubetv2.common.app.models.errors.SignInError;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService;
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.OptionItem;
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.UiOptionItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService.State;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.base.BasePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.VideoActionPresenter;
@@ -425,19 +427,9 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
-        // Sort & filters action cards (Videos catalog controls).
+        // Sort & filters entry card: opens the filter panel. No blind cycling.
         if (item.videoId != null && item.videoId.startsWith(HackerTubeCatalog.ACTION_PREFIX)) {
-            String action = item.videoId.substring(HackerTubeCatalog.ACTION_PREFIX.length());
-            switch (action) {
-                case "sort": HackerTubeCatalog.cycleSort(getContext()); break;
-                case "level": HackerTubeCatalog.cycleLevelFilter(getContext()); break;
-                case "type": HackerTubeCatalog.cycleTypeFilter(getContext()); break;
-                case "shelf": HackerTubeCatalog.cycleShelfFilter(getContext()); break;
-                case "area": HackerTubeCatalog.cycleAreaFilter(getContext()); break;
-                case "clear": HackerTubeCatalog.clearFilters(getContext()); break;
-                default: return;
-            }
-            updateCurrentSection();
+            showSortFilterPanel();
             return;
         }
 
@@ -459,6 +451,82 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         } else {
             VideoActionPresenter.instance(getContext()).apply(item);
         }
+    }
+
+/**
+     * Videos sort/filter panel: proper Google TV dialog listing every group
+     * with all options visible. Current selection is checked in each radio
+     * list and shown as the group summary. OK selects that exact option and
+     * persists it at once; Back closes the panel and refreshes Home with the
+     * new sort/filters applied.
+     */
+    private void showSortFilterPanel() {
+        Context context = getContext();
+        if (context == null) {
+            return;
+        }
+
+        AppDialogPresenter panel = AppDialogPresenter.instance(context);
+
+        List<OptionItem> sortOptions = new ArrayList<>();
+        sortOptions.add(UiOptionItem.from("Best score",
+                "Highest Hacker News score first",
+                option -> HackerTubeCatalog.setSortMode(context, HackerTubeCatalog.SORT_BEST),
+                HackerTubeCatalog.getSortMode(context) == HackerTubeCatalog.SORT_BEST));
+        sortOptions.add(UiOptionItem.from("Latest on HN",
+                "Most recently recommended on Hacker News first",
+                option -> HackerTubeCatalog.setSortMode(context, HackerTubeCatalog.SORT_LATEST),
+                HackerTubeCatalog.getSortMode(context) == HackerTubeCatalog.SORT_LATEST));
+        panel.appendRadioCategory("Sort", sortOptions);
+
+        panel.appendRadioCategory("Level", filterOptions(
+                "All levels", HackerTubeCatalog.distinctLevels(context),
+                HackerTubeCatalog.getLevelFilter(context),
+                value -> HackerTubeCatalog.setLevelFilter(context, value)));
+        panel.appendRadioCategory("Type", filterOptions(
+                "All types", HackerTubeCatalog.distinctTypes(context),
+                HackerTubeCatalog.getTypeFilter(context),
+                value -> HackerTubeCatalog.setTypeFilter(context, value)));
+        panel.appendRadioCategory("Shelf life", filterOptions(
+                "All shelf lives", HackerTubeCatalog.distinctShelves(context),
+                HackerTubeCatalog.getShelfFilter(context),
+                value -> HackerTubeCatalog.setShelfFilter(context, value)));
+        panel.appendRadioCategory("Area", filterOptions(
+                "All areas", HackerTubeCatalog.distinctAreas(context),
+                HackerTubeCatalog.getAreaFilter(context),
+                value -> HackerTubeCatalog.setAreaFilter(context, value)));
+
+        panel.appendSingleButton(UiOptionItem.from("Clear all filters",
+                HackerTubeCatalog.hasActiveFilters(context)
+                        ? HackerTubeCatalog.filterSummary(context)
+                        : "No filters active",
+                option -> {
+                    HackerTubeCatalog.clearFilters(context);
+                    panel.closeDialog();
+                }));
+
+        // Back closes the panel; refresh Home so the applied state and the
+        // entry-card summary reflect every selection made inside.
+        panel.showDialog("Sort & filters", this::updateCurrentSection);
+    }
+
+    private interface FilterSetter {
+        void set(String value);
+    }
+
+    /** Radio options for one filter group: "All ..." first, then every value. */
+    private List<OptionItem> filterOptions(String allTitle, List<String> values,
+                                           String current, FilterSetter setter) {
+        List<OptionItem> options = new ArrayList<>();
+        options.add(UiOptionItem.from(allTitle,
+                option -> setter.set(""),
+                current == null || current.isEmpty()));
+        for (String value : values) {
+            options.add(UiOptionItem.from(HackerTubeCatalog.displayValue(value),
+                    option -> setter.set(value),
+                    value.equalsIgnoreCase(current)));
+        }
+        return options;
     }
 
     @Override

@@ -116,16 +116,47 @@ public class HackerTubeCatalog {
                 .apply();
     }
 
-    /** Toggle BEST/LATEST, persist, and return the new sort mode. */
-    public static int cycleSort(Context context) {
-        int next = getSortMode(context) == SORT_LATEST ? SORT_BEST : SORT_LATEST;
-        setSortMode(context, next);
-        return next;
-    }
-
     /** "Best" or "Latest", for the current sort mode. */
     public static String sortLabel(Context context) {
         return getSortMode(context) == SORT_LATEST ? "Latest" : "Best";
+    }
+
+    /** Full sort name shown in the filter panel and Home summary. */
+    public static String sortDisplayName(Context context) {
+        return getSortMode(context) == SORT_LATEST ? "Latest on HN" : "Best score";
+    }
+
+    /** Display form of a raw catalog value: "intro" -> "Intro". */
+    public static String displayValue(String value) {
+        if (value == null || value.isEmpty()) {
+            return "All";
+        }
+        return value.substring(0, 1).toUpperCase(Locale.US) + value.substring(1);
+    }
+
+    /**
+     * One-line active sort/filter summary for the Home entry card, e.g.
+     * "Latest on HN · Level: Intro · Type: Talk". Sort always shown;
+     * filters only when set.
+     */
+    public static String activeSummary(Context context) {
+        StringBuilder sb = new StringBuilder(sortDisplayName(context));
+        if (!getLevelFilter(context).isEmpty()) {
+            sb.append(" · Level: ").append(displayValue(getLevelFilter(context)));
+        }
+        if (!getTypeFilter(context).isEmpty()) {
+            sb.append(" · Type: ").append(displayValue(getTypeFilter(context)));
+        }
+        if (!getShelfFilter(context).isEmpty()) {
+            sb.append(" · Shelf: ").append(displayValue(getShelfFilter(context)));
+        }
+        if (!getAreaFilter(context).isEmpty()) {
+            sb.append(" · Area: ").append(getAreaFilter(context));
+        }
+        if (!hasActiveFilters(context)) {
+            sb.append(" · All videos");
+        }
+        return sb.toString();
     }
 
     private static String getFilter(Context context, String key) {
@@ -139,15 +170,6 @@ public class HackerTubeCatalog {
                 .apply();
     }
 
-    /** Advance a filter: "" (all) -> each distinct value in order -> "" again. */
-    private static String cycleFilter(Context context, String key, List<String> values) {
-        String current = getFilter(context, key);
-        int next = values.indexOf(current) + 1;
-        String value = next < values.size() ? values.get(next) : "";
-        setFilter(context, key, value);
-        return value;
-    }
-
     /** Level filter, e.g. "intro"; "" means all levels. */
     public static String getLevelFilter(Context context) {
         return getFilter(context, KEY_FILTER_LEVEL);
@@ -155,11 +177,6 @@ public class HackerTubeCatalog {
 
     public static void setLevelFilter(Context context, String level) {
         setFilter(context, KEY_FILTER_LEVEL, level);
-    }
-
-    /** Cycle the level filter and return the new value ("" = all). */
-    public static String cycleLevelFilter(Context context) {
-        return cycleFilter(context, KEY_FILTER_LEVEL, distinctLevels(context));
     }
 
     /** Content type filter, e.g. "talk"; "" means all types. */
@@ -171,11 +188,6 @@ public class HackerTubeCatalog {
         setFilter(context, KEY_FILTER_TYPE, type);
     }
 
-    /** Cycle the type filter and return the new value ("" = all). */
-    public static String cycleTypeFilter(Context context) {
-        return cycleFilter(context, KEY_FILTER_TYPE, distinctTypes(context));
-    }
-
     /** Shelf-life filter, e.g. "evergreen"; "" means all shelf lives. */
     public static String getShelfFilter(Context context) {
         return getFilter(context, KEY_FILTER_SHELF);
@@ -185,11 +197,6 @@ public class HackerTubeCatalog {
         setFilter(context, KEY_FILTER_SHELF, shelf);
     }
 
-    /** Cycle the shelf-life filter and return the new value ("" = all). */
-    public static String cycleShelfFilter(Context context) {
-        return cycleFilter(context, KEY_FILTER_SHELF, distinctShelves(context));
-    }
-
     /** Area filter, e.g. "Mathematics & Theoretical CS"; "" means all areas. */
     public static String getAreaFilter(Context context) {
         return getFilter(context, KEY_FILTER_AREA);
@@ -197,11 +204,6 @@ public class HackerTubeCatalog {
 
     public static void setAreaFilter(Context context, String area) {
         setFilter(context, KEY_FILTER_AREA, area);
-    }
-
-    /** Cycle the area filter and return the new value ("" = all). */
-    public static String cycleAreaFilter(Context context) {
-        return cycleFilter(context, KEY_FILTER_AREA, distinctAreas(context));
     }
 
     /** Reset all four filters to "" (all). Sort mode is left unchanged. */
@@ -388,23 +390,17 @@ public class HackerTubeCatalog {
         return v;
     }
 
-    /** D-pad reachable sort/filter controls as the first Home row. */
+    /**
+     * Single Sort & filters entry card as the first Home row. OK opens the
+     * filter panel (BrowsePresenter); the card subtitle always shows the
+     * active sort/filter summary so state is visible before opening it.
+     */
     private static VideoGroup sortFilterRow(Context context, BrowseSection section, int position) {
         VideoGroup g = VideoGroup.from(section);
         g.setTitle("Sort & filters");
         g.setPosition(position);
-        String sort = getSortMode(context) == SORT_LATEST ? "Latest on HN" : "Best score";
-        g.add(actionCard("sort", "Sort: " + sort, "OK to switch Best / Latest on HN"));
-        g.add(actionCard("level", "Level: " + orAll(getLevelFilter(context)), "OK to change level filter"));
-        g.add(actionCard("type", "Type: " + orAll(getTypeFilter(context)), "OK to change type filter"));
-        g.add(actionCard("shelf", "Shelf: " + orAll(getShelfFilter(context)), "OK to change shelf filter"));
-        g.add(actionCard("area", "Area: " + orAll(getAreaFilter(context)), "OK to change area filter"));
-        g.add(actionCard("clear", "Clear filters", filterSummary(context)));
+        g.add(actionCard("open", "Sort & filters", activeSummary(context)));
         return g;
-    }
-
-    private static String orAll(String value) {
-        return value == null || value.isEmpty() ? "All" : value;
     }
 
     public static List<VideoGroup> homeRows(Context context, BrowseSection section) {
