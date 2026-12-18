@@ -42,7 +42,7 @@ public class VideoCardPresenter extends LongClickPresenter {
     private static final String TAG = VideoCardPresenter.class.getSimpleName();
     // RootTube v2.1 motion: one shared interpolator, no per-event allocation.
     private static final DecelerateInterpolator sFocusInterpolator = new DecelerateInterpolator();
-    private static final float FOCUS_SCALE = 1.08f;
+    private static final float FOCUS_SCALE = 1.0f; // spec: border only, no zoom
     private int mDefaultBackgroundColor = -1;
     private int mDefaultTextColor = -1;
     private int mSelectedBackgroundColor = -1;
