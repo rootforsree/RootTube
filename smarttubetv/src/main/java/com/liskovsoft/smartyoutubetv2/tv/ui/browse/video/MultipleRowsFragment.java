@@ -106,6 +106,11 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
         setOnItemViewClickedListener(new ItemViewClickedListener());
         setOnItemViewSelectedListener(new ItemViewSelectedListener());
         mCardPresenter.setOnItemViewLongPressedListener(new ItemViewLongPressedListener());
+        mCardPresenter.setOnItemViewClickedListener((vh, item) -> {
+            if (item instanceof Video) {
+                mMainPresenter.onVideoItemClicked((Video) item);
+            }
+        });
         mShortsPresenter.setOnItemViewLongPressedListener(new ItemViewLongPressedListener());
     }
 
@@ -304,7 +309,22 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
 
     @Override
     public void selectItem(Video item) {
-        // NOP
+        if (mRowsAdapter == null || item == null) {
+            return;
+        }
+        for (int r = 0; r < mRowsAdapter.size(); r++) {
+            Object row = mRowsAdapter.get(r);
+            if (row instanceof ListRow) {
+                androidx.leanback.widget.ObjectAdapter adapter = ((ListRow) row).getAdapter();
+                for (int i = 0; i < adapter.size(); i++) {
+                    if (item.equals(adapter.get(i))) {
+                        setSelectedPosition(r, false,
+                                new androidx.leanback.widget.ListRowPresenter.SelectItemViewHolderTask(i));
+                        return;
+                    }
+                }
+            }
+        }
     }
 
     /**

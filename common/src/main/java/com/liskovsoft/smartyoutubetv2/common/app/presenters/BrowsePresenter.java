@@ -417,10 +417,37 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     @Override
+    private String mLastClickedVideoId;
+    private long mLastClickMs;
+
     public void onVideoItemClicked(Video item) {
-        if (getContext() == null) {
+        if (getContext() == null || item == null) {
             return;
         }
+
+        // Sort & filters action cards (Videos catalog controls).
+        if (item.videoId != null && item.videoId.startsWith(HackerTubeCatalog.ACTION_PREFIX)) {
+            String action = item.videoId.substring(HackerTubeCatalog.ACTION_PREFIX.length());
+            switch (action) {
+                case "sort": HackerTubeCatalog.cycleSort(getContext()); break;
+                case "level": HackerTubeCatalog.cycleLevelFilter(getContext()); break;
+                case "type": HackerTubeCatalog.cycleTypeFilter(getContext()); break;
+                case "shelf": HackerTubeCatalog.cycleShelfFilter(getContext()); break;
+                case "area": HackerTubeCatalog.cycleAreaFilter(getContext()); break;
+                case "clear": HackerTubeCatalog.clearFilters(getContext()); break;
+                default: return;
+            }
+            updateCurrentSection();
+            return;
+        }
+
+        // Videos fix: direct card click + leanback click can both fire.
+        long now = System.currentTimeMillis();
+        if (item.videoId != null && item.videoId.equals(mLastClickedVideoId) && now - mLastClickMs < 900) {
+            return;
+        }
+        mLastClickedVideoId = item.videoId;
+        mLastClickMs = now;
 
         // Check that channels new look enabled and we're on the first columnAdd commentMore actions
         if (belongsToChannelUploadsMultiGrid(item)) {

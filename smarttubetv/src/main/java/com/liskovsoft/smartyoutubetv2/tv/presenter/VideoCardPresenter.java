@@ -166,7 +166,7 @@ public class VideoCardPresenter extends LongClickPresenter {
         }
         TextView contentText = view.findViewById(R.id.content_text);
         if (contentText != null) {
-            contentText.setTextColor(mSecondaryTextColor);
+            contentText.setTextColor(selected ? mDefaultTextColor : mSecondaryTextColor);
             contentText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
             applyRoottubeFont(contentText, Typeface.NORMAL);
         }

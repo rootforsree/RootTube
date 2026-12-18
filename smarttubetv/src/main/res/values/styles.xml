@@ -32,7 +32,7 @@
         <item name="playbackControlsIconHighlightColor">@color/red</item>
         <item name="shelfBackground">@color/shelf_background_dark</item>
         <item name="cardDefaultBackground">@color/card_default_background_dark</item>
-        <item name="cardSelectedBackground">@color/card_selected_background_white</item>
+        <item name="cardSelectedBackground">@color/roottube_card_background</item>
         <item name="cardProgressStyle">?android:attr/progressBarStyleHorizontal</item>
         <item name="android:colorAccent" tools:targetApi="21">@color/fastlane_background</item>
         <item name="itemsVerticalGridStyle">@style/GridViewStyle</item>
@@ -180,7 +180,7 @@
         <item name="appLogo">@null</item>
     </style>
     <style name="App.Theme.DarkGrey.OLED.Player" parent="App.Theme.DarkGrey.Player">
-        <item name="cardSelectedBackground">@color/card_selected_background_white_grey</item>
+        <item name="cardSelectedBackground">@color/roottube_card_background</item>
     </style>
     <!--  End Color scheme: Dark Grey (OLED)  -->
 
@@ -250,7 +250,7 @@
         <item name="appLogo">@null</item>
     </style>
     <style name="App.Theme.Leanback.Blue.OLED.Player" parent="App.Theme.Leanback.Blue.Player">
-        <item name="cardSelectedBackground">@color/card_selected_background_white_grey</item>
+        <item name="cardSelectedBackground">@color/roottube_card_background</item>
     </style>
     <!--  End Color scheme: Dark Blue (OLED)  -->
 </resources>
