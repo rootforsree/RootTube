@@ -396,6 +396,9 @@ public class HackerTubeCatalog {
         }
     }
 
+    private static VideoGroup group(BrowseSection section, String title, int position, List<Entry> entries, int limit) {
+        VideoGroup g = VideoGroup.from(section);
+        g.setTitle(title);
         g.setPosition(position);
         int count = 0;
         for (Entry e : entries) {
