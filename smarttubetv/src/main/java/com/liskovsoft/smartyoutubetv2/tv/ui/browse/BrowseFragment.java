@@ -103,7 +103,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         // the headers view may not exist yet on some configurations.
         try {
             if (getHeadersSupportFragment() != null && getHeadersSupportFragment().getView() != null) {
-                getHeadersSupportFragment().getView().setBackgroundResource(R.drawable.roottube_glass_panel);
+                getHeadersSupportFragment().getView().setBackgroundColor(0xFF0F0F0F);
             }
         } catch (Exception e) {
             // Glass drawable not delivered yet; sidebar keeps its solid color.
@@ -167,7 +167,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         }
         mSidebarExpanded = expanded;
         float density = headersView.getResources().getDisplayMetrics().density;
-        int target = (int) ((expanded ? 300 : 96) * density);
+        int target = (int) ((expanded ? 248 : 72) * density);
         int current = headersView.getWidth();
         if (current <= 0) current = target;
         if (current != target) {

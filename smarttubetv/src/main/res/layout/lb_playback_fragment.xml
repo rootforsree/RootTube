@@ -126,6 +126,37 @@
         android:background="@drawable/player_scrim"
         android:visibility="gone" />
 
+    <LinearLayout
+        android:id="@+id/player_title_overlay"
+        android:orientation="vertical"
+        android:layout_width="600dp"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="56dp"
+        android:layout_marginTop="48dp"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/player_overlay_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textSize="22sp"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:shadowColor="#CC000000" android:shadowDx="1" android:shadowDy="1" android:shadowRadius="3" />
+        <TextView
+            android:id="@+id/player_overlay_metadata"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:textSize="15sp"
+            android:textColor="#E5E5E5"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:shadowColor="#CC000000" android:shadowDx="1" android:shadowDy="1" android:shadowRadius="3" />
+    </LinearLayout>
+
     <androidx.leanback.widget.NonOverlappingFrameLayout
             android:id="@+id/playback_controls_dock"
             android:transitionGroup="true"

@@ -100,11 +100,11 @@ public class VideoCardPresenter extends LongClickPresenter {
         //    cardView.setForeground(ContextCompat.getDrawable(context, R.drawable.lb_card_outline));
         //}
         updateCardBackgroundColor(cardView, false);
-        // RootTube v2.1: row/card entrance fade at medium speed. Runs only
-        // when a new holder is created, never on scroll rebinds.
-        cardView.setAlpha(0f);
-        cardView.animate().alpha(1f).setDuration(animMedium(context))
-                .setInterpolator(sFocusInterpolator).start();
+        // No entrance fade: it shared the ViewPropertyAnimator with the
+        // focus-scale animation, so setSelected() during first layout
+        // cancelled the fade and left first-column cards at alpha ~0
+        // until scroll recycling reset them. Cards paint at full alpha.
+        cardView.setAlpha(1f);
         return new ViewHolder(cardView);
     }
 
@@ -161,7 +161,7 @@ public class VideoCardPresenter extends LongClickPresenter {
         TextView titleText = view.findViewById(R.id.title_text);
         if (titleText != null) {
             titleText.setTextColor(mDefaultTextColor);
-            titleText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            titleText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
             applyRoottubeFont(titleText, Typeface.BOLD);
         }
         TextView contentText = view.findViewById(R.id.content_text);
@@ -209,7 +209,7 @@ public class VideoCardPresenter extends LongClickPresenter {
         Glide.with(context)
                 //.asBitmap() // disable animation (webp, gif)
                 .load(ClickbaitRemover.updateThumbnail(video, mThumbQuality))
-                //.placeholder(mDefaultCardImage)
+                .placeholder(R.drawable.card_placeholder)
                 .apply(ViewUtil.glideOptions())
                 // improve image compression on low end devices
                 .override(mWidth, mHeight)

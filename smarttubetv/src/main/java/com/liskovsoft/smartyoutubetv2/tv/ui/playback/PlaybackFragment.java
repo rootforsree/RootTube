@@ -843,6 +843,12 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             mPlayerGlue.setTitle(video.getTitleFull() != null ? video.getTitleFull() : "...");
             mPlayerGlue.setSubtitle(video.getSecondTitleFull() != null ? createSubtitle(video) : "...");
             mPlayerGlue.setVideo(video);
+            if (getView() != null) {
+                android.widget.TextView t = getView().findViewById(R.id.player_overlay_title);
+                android.widget.TextView m = getView().findViewById(R.id.player_overlay_metadata);
+                if (t != null) t.setText(video.getTitleFull() != null ? video.getTitleFull() : "");
+                if (m != null) m.setText(video.getSecondTitleFull() != null ? video.getSecondTitleFull() : "");
+            }
         }
     }
 
@@ -1277,6 +1283,10 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
         if (scrim != null) {
             scrim.setVisibility(controlsShown ? View.VISIBLE : View.GONE);
+        }
+        View titleOverlay = getView().findViewById(R.id.player_title_overlay);
+        if (titleOverlay != null) {
+            titleOverlay.setVisibility(controlsShown ? View.VISIBLE : View.GONE);
         }
     }
 

@@ -2,5 +2,5 @@
 <!-- YouTube TV selected sidebar item: solid white pill, black label/icon. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="#FFFFFF" />
-    <corners android:radius="12dp" />
+    <corners android:radius="8dp" />
 </shape>
