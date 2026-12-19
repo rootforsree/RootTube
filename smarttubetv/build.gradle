@@ -120,6 +120,11 @@ android {
 
             if (keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release
+            } else {
+                // RootTube: sign release with pinned key so the optimized
+                // build installs over debug builds. Debug builds log full
+                // OkHttp response bodies and load home far slower.
+                signingConfig signingConfigs.debug
             }
         }
         // Use same key for release and debug for testing
