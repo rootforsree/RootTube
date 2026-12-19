@@ -843,6 +843,12 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             mPlayerGlue.setTitle(video.getTitleFull() != null ? video.getTitleFull() : "...");
             mPlayerGlue.setSubtitle(video.getSecondTitleFull() != null ? createSubtitle(video) : "...");
             mPlayerGlue.setVideo(video);
+            if (getView() != null) {
+                android.widget.TextView t = getView().findViewById(R.id.player_overlay_title);
+                android.widget.TextView m = getView().findViewById(R.id.player_overlay_metadata);
+                if (t != null) t.setText(video.getTitleFull() != null ? video.getTitleFull() : "");
+                if (m != null) m.setText(video.getSecondTitleFull() != null ? video.getSecondTitleFull() : "");
+            }
         }
     }
 
@@ -1278,6 +1284,114 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         if (scrim != null) {
             scrim.setVisibility(controlsShown ? View.VISIBLE : View.GONE);
         }
+        View titleOverlay = getView().findViewById(R.id.player_title_overlay);
+        if (titleOverlay != null) {
+            titleOverlay.setVisibility(controlsShown ? View.VISIBLE : View.GONE);
+        }
+        View controlsOverlay = getView().findViewById(R.id.player_controls_overlay);
+        if (controlsOverlay != null) {
+            controlsOverlay.setVisibility(controlsShown ? View.VISIBLE : View.GONE);
+            if (controlsShown) {
+                setupPlayerOverlay(controlsOverlay);
+            }
+        }
+    }
+
+    private boolean mPlayerOverlaySetup;
+
+    private void setupPlayerOverlay(View overlay) {
+        updatePlayPauseIcon(overlay);
+        if (mPlayerOverlaySetup) {
+            return;
+        }
+        mPlayerOverlaySetup = true;
+        View prev = overlay.findViewById(R.id.player_btn_prev);
+        if (prev != null) prev.setOnClickListener(v -> { if (mPlayerGlue != null) mPlayerGlue.previous(); });
+        View next = overlay.findViewById(R.id.player_btn_next);
+        if (next != null) next.setOnClickListener(v -> { if (mPlayerGlue != null) mPlayerGlue.next(); });
+        View playPause = overlay.findViewById(R.id.player_btn_play_pause);
+        if (playPause != null) playPause.setOnClickListener(v -> {
+            if (mPlayerGlue != null) {
+                mPlayerGlue.togglePlayback();
+                v.postDelayed(() -> updatePlayPauseIcon(overlay), 300);
+            }
+        });
+        bindPill(overlay, R.id.player_channel_avatar, R.id.action_channel);
+        bindPill(overlay, R.id.player_pill_description, R.id.action_video_info);
+        bindPill(overlay, R.id.player_pill_subscribe, R.id.action_subscribe);
+        bindPill(overlay, R.id.player_pill_like, R.id.action_thumbs_up);
+        bindPill(overlay, R.id.player_pill_dislike, R.id.action_thumbs_down);
+        bindPill(overlay, R.id.player_pill_cc, R.id.lb_control_closed_captioning);
+        bindPill(overlay, R.id.player_pill_speed, R.id.action_video_speed);
+        bindPill(overlay, R.id.player_pill_quality, R.id.lb_control_high_quality);
+    }
+
+    private void bindPill(View overlay, int viewId, int actionId) {
+        View pill = overlay.findViewById(viewId);
+        if (pill != null) {
+            pill.setOnClickListener(v -> {
+                if (mPlayerGlue != null) mPlayerGlue.performActionById(actionId);
+            });
+        }
+    }
+
+    private void updatePlayPauseIcon(View overlay) {
+        android.widget.ImageButton btn = overlay.findViewById(R.id.player_btn_play_pause);
+        if (btn != null && mPlayerGlue != null) {
+            btn.setImageResource(mPlayerGlue.isPlaying() ? R.drawable.lb_ic_pause : R.drawable.lb_ic_play);
+        }
+    }
+
+    // Recommendations peek row: 256x144dp cards, 10dp gap, real suggestions.
+    private void populateRecommendations(VideoGroup group) {
+        try {
+            if (getView() == null || getContext() == null || group == null || group.getVideos() == null) {
+                return;
+            }
+            android.widget.LinearLayout row = getView().findViewById(R.id.player_recs_row);
+            if (row == null || row.getChildCount() > 0) {
+                return;
+            }
+            float density = getResources().getDisplayMetrics().density;
+            int cardW = (int) (256 * density);
+            int cardH = (int) (144 * density);
+            int gap = (int) (10 * density);
+            int count = Math.min(10, group.getVideos().size());
+            for (int i = 0; i < count; i++) {
+                final Video video = group.getVideos().get(i);
+                android.widget.LinearLayout card = new android.widget.LinearLayout(getContext());
+                card.setOrientation(android.widget.LinearLayout.VERTICAL);
+                android.widget.LinearLayout.LayoutParams lp =
+                        new android.widget.LinearLayout.LayoutParams(cardW, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.setMarginEnd(gap);
+                card.setLayoutParams(lp);
+                card.setFocusable(true);
+                card.setBackgroundResource(R.drawable.roottube_rec_card);
+                android.widget.ImageView thumb = new android.widget.ImageView(getContext());
+                thumb.setLayoutParams(new android.widget.LinearLayout.LayoutParams(cardW, cardH));
+                thumb.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+                if (video.getCardImageUrl() != null) {
+                    com.bumptech.glide.Glide.with(getContext()).load(video.getCardImageUrl())
+                            .placeholder(R.drawable.card_placeholder)
+                            .override(512, 288).centerCrop().into(thumb);
+                }
+                card.addView(thumb);
+                android.widget.TextView title = new android.widget.TextView(getContext());
+                title.setText(video.getTitle());
+                title.setTextColor(0xFFFFFFFF);
+                title.setTextSize(13);
+                title.setMaxLines(2);
+                title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                card.addView(title);
+                card.setOnClickListener(v -> mPlaybackPresenter.onSuggestionItemClicked(video));
+                card.setOnLongClickListener(v -> {
+                    mPlaybackPresenter.onSuggestionItemLongClicked(video);
+                    return true;
+                });
+                row.addView(card);
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     /**
@@ -1344,6 +1458,13 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         if (mPlayerGlue != null) {
             mPlayerGlue.setChannelIcon(iconUrl);
         }
+        if (iconUrl != null && getView() != null && getContext() != null) {
+            android.widget.ImageButton avatar = getView().findViewById(R.id.player_channel_avatar);
+            if (avatar != null) {
+                avatar.setPadding(0, 0, 0, 0);
+                com.bumptech.glide.Glide.with(getContext()).load(iconUrl).circleCrop().into(avatar);
+            }
+        }
     }
 
     @Override
@@ -1394,6 +1515,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             Log.e(TAG, "Suggestions row is empty!");
             return;
         }
+
+        populateRecommendations(group);
 
         if (group.getAction() == VideoGroup.ACTION_SYNC) {
             VideoGroupObjectAdapter adapter = mVideoGroupAdapters.get(group.getId());

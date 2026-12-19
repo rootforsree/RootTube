@@ -148,9 +148,16 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
         mBrandingVisibility = (flags & BRANDING_VIEW_VISIBLE) == BRANDING_VIEW_VISIBLE
                 ? View.VISIBLE : View.INVISIBLE;
 
-        if (mIsSearchOrbEnabled) {
-            mSearchOrbView.setVisibility(View.GONE);
-        }
+        // Top bar overlay owns search; orbs and clock always hidden.
+        if (mSearchOrbView != null) mSearchOrbView.setVisibility(View.GONE);
+        if (mAccountView != null) mAccountView.setVisibility(View.GONE);
+        if (mLanguageView != null) mLanguageView.setVisibility(View.GONE);
+        if (mGlobalClock != null) mGlobalClock.setVisibility(View.GONE);
+        if (mGlobalDate != null) mGlobalDate.setVisibility(View.GONE);
+        View badge = findViewById(R.id.title_badge);
+        if (badge != null) badge.setVisibility(View.GONE);
+        View titleText = findViewById(R.id.title_text);
+        if (titleText != null) titleText.setVisibility(View.GONE);
 
         if (mIsAccountViewEnabled) {
             mAccountView.setVisibility(mSearchVisibility);
@@ -226,10 +233,13 @@ public class NavigateTitleView extends TitleView implements OnDataChange, Accoun
     private void updateButtonsVisibility() {
         MainUIData mainUIData = MainUIData.instance(getContext());
 
-        mIsSearchOrbEnabled = !mainUIData.isTopButtonEnabled(MainUIData.TOP_BUTTON_SEARCH);
-        mIsAccountViewEnabled = mainUIData.isTopButtonEnabled(MainUIData.TOP_BUTTON_BROWSE_ACCOUNTS);
-        mIsLanguageViewEnabled = mainUIData.isTopButtonEnabled(MainUIData.TOP_BUTTON_CHANGE_LANGUAGE);
-        mIsGlobalClockEnabled = GeneralData.instance(getContext()).isGlobalClockEnabled();
+        // RootTube exact YouTube TV top bar: search pill + mic + logo live
+        // in lb_browse_fragment overlay. No clock beside the logo, and the
+        // old orbs stay hidden so nothing overlaps the pill.
+        mIsSearchOrbEnabled = false;
+        mIsAccountViewEnabled = false;
+        mIsLanguageViewEnabled = false;
+        mIsGlobalClockEnabled = false;
 
         mSearchOrbView.setVisibility(mIsSearchOrbEnabled ? View.VISIBLE : View.GONE);
         mAccountView.setVisibility(mIsAccountViewEnabled ? View.VISIBLE : View.GONE);

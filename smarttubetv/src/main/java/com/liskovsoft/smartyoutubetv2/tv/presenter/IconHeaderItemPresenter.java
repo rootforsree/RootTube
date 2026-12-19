@@ -178,10 +178,16 @@ public class IconHeaderItemPresenter extends RowHeaderPresenter {
         }
         if (sidebar.icon != null) {
             sidebar.icon.setImageAlpha(UNSELECTED_ALPHA + (int) (level * (255 - UNSELECTED_ALPHA)));
+            // White pill when selected: icon goes black, like YouTube TV.
+            sidebar.icon.setColorFilter(level >= 0.5f ? 0xFF000000 : 0xFFFFFFFF);
         }
         if (sidebar.label != null) {
-            int alpha = 0x99 + (int) (level * (0xFF - 0x99));
-            sidebar.label.setTextColor((alpha << 24) | 0x00FFFFFF);
+            if (level >= 0.5f) {
+                sidebar.label.setTextColor(0xFF000000);
+            } else {
+                int alpha = 0x99 + (int) (level * (0xFF - 0x99));
+                sidebar.label.setTextColor((alpha << 24) | 0x00FFFFFF);
+            }
             if (mRegularTypeface != null && mBoldTypeface != null) {
                 Typeface target = level >= 0.5f ? mBoldTypeface : mRegularTypeface;
                 if (sidebar.label.getTypeface() != target) {

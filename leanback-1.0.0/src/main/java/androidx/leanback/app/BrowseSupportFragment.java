@@ -1451,7 +1451,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         View containerList;
         containerList = mHeadersSupportFragment.getView();
         lp = (MarginLayoutParams) containerList.getLayoutParams();
-        lp.setMarginStart(onScreen ? 0 : -mContainerListMarginStart);
+        lp.setMarginStart(0); // Videos: sidebar stays as icon rail, never offscreen
         containerList.setLayoutParams(lp);
     }
 
@@ -1464,7 +1464,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
 
     private void expandMainFragment(boolean expand) {
         MarginLayoutParams params = (MarginLayoutParams) mScaleFrameLayout.getLayoutParams();
-        params.setMarginStart(!expand ? mContainerListMarginStart : 0);
+        params.setMarginStart((int) (72 * getResources().getDisplayMetrics().density)); // Videos: content starts after 72dp rail in both states
         mScaleFrameLayout.setLayoutParams(params);
         mMainFragmentAdapter.setExpand(expand);
 
@@ -1831,7 +1831,7 @@ public class BrowseSupportFragment extends BaseSupportFragment {
         View searchOrbView = getTitleViewAdapter().getSearchAffordanceView();
         if (searchOrbView != null) {
             MarginLayoutParams lp = (MarginLayoutParams) searchOrbView.getLayoutParams();
-            lp.setMarginStart(onScreen ? 0 : -mContainerListMarginStart);
+            lp.setMarginStart(0); // Videos: sidebar stays as icon rail, never offscreen
             searchOrbView.setLayoutParams(lp);
         }
     }

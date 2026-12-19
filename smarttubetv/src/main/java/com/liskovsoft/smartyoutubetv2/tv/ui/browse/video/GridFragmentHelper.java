@@ -112,13 +112,10 @@ public class GridFragmentHelper {
         float cardWidthPx = res.getDimensionPixelSize(cardWidthResId) * cardScale;
         float cardHeightPx = res.getDimensionPixelSize(cardHeightResId) * cardScale;
 
-        // Get into consideration the space from the grid sides
-        float colsNum = getMaxColsNumFloat(context, cardWidthResId, cardScale);
-        int colsNumRounded = (int) colsNum;
-        float colsReminder = (colsNum - colsNumRounded) / colsNumRounded;
-
-        float width = cardWidthPx + cardWidthPx * colsReminder;
-        float height = cardHeightPx + cardHeightPx * colsReminder;
+        // Exact spec dimensions. The old stretch-to-fill-columns math
+        // inflated a 720px card to ~828px on 1080p (one video per screen).
+        float width = cardWidthPx;
+        float height = cardHeightPx;
 
         if (isSingleColumn) { // single column grids have a huge margin
             width -= res.getDimensionPixelSize(R.dimen.grid_horizontal_margin);

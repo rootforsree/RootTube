@@ -16,6 +16,7 @@ import androidx.leanback.widget.RowPresenter;
 import androidx.leanback.widget.RowPresenter.ViewHolder;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
@@ -106,6 +107,11 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
         setOnItemViewClickedListener(new ItemViewClickedListener());
         setOnItemViewSelectedListener(new ItemViewSelectedListener());
         mCardPresenter.setOnItemViewLongPressedListener(new ItemViewLongPressedListener());
+        mCardPresenter.setOnItemViewClickedListener((vh, item) -> {
+            if (item instanceof Video) {
+                mMainPresenter.onVideoItemClicked((Video) item);
+            }
+        });
         mShortsPresenter.setOnItemViewLongPressedListener(new ItemViewLongPressedListener());
     }
 
@@ -247,6 +253,8 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
             return;
         }
 
+        prefetchThumbnails(group);
+
         VideoGroupObjectAdapter existingAdapter = GridFragmentHelper.findRelatedAdapter(mVideoGroupAdapters, group, this::freeze);
 
         if (existingAdapter == null) {
@@ -277,6 +285,28 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
         restorePosition();
     }
 
+    // First column thumbnails must paint on first layout: warm Glide
+    // cache for the first cards of the first two rows before bind.
+    private void prefetchThumbnails(VideoGroup group) {
+        try {
+            if (getContext() == null || mRowsAdapter == null || mRowsAdapter.size() >= 2) {
+                return;
+            }
+            List<Video> videos = group.getVideos();
+            if (videos == null) {
+                return;
+            }
+            int count = Math.min(4, videos.size());
+            for (int i = 0; i < count; i++) {
+                String url = videos.get(i).getCardImageUrl();
+                if (url != null) {
+                    Glide.with(getContext()).load(url).override(720, 405).preload();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
     private void restorePosition() {
         setPosition(mSelectedRowIndex);
 
@@ -304,7 +334,22 @@ public abstract class MultipleRowsFragment extends RowsSupportFragment implement
 
     @Override
     public void selectItem(Video item) {
-        // NOP
+        if (mRowsAdapter == null || item == null) {
+            return;
+        }
+        for (int r = 0; r < mRowsAdapter.size(); r++) {
+            Object row = mRowsAdapter.get(r);
+            if (row instanceof ListRow) {
+                androidx.leanback.widget.ObjectAdapter adapter = ((ListRow) row).getAdapter();
+                for (int i = 0; i < adapter.size(); i++) {
+                    if (item.equals(adapter.get(i))) {
+                        setSelectedPosition(r, false,
+                                new androidx.leanback.widget.ListRowPresenter.SelectItemViewHolderTask(i));
+                        return;
+                    }
+                }
+            }
+        }
     }
 
     /**

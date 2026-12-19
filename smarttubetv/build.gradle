@@ -54,7 +54,7 @@ android {
     
     defaultConfig {
         // values linked with applicationId: searchable.searchSuggestAuthority, searchable.searchSuggestIntentData, VideoContract.CONTENT_AUTHORITY
-        applicationId "com.roottube.tv"
+        applicationId "com.roottube.tv.next"
         minSdkVersion project.properties.minSdkVersion
         targetSdkVersion project.properties.targetSdkVersion
         versionCode 2458
@@ -89,6 +89,17 @@ android {
     }
 
     signingConfigs {
+        // RootTube: pinned debug key committed in repo root so every CI
+        // build signs identically and installs over the previous build.
+        // No SIGNING_KEY secret exists on the repo, so without this each
+        // CI runner would generate a fresh debug key and updates would
+        // fail with INSTALL_FAILED_UPDATE_INCOMPATIBLE.
+        debug {
+            storeFile = file("../roottube-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         release {
             if (keystorePropertiesFile.exists()) {
                 storeFile = file(keystoreProperties['storeFile'])
@@ -115,6 +126,8 @@ android {
         debug {
             if (keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release
+            } else {
+                signingConfig signingConfigs.debug
             }
         }
     }
@@ -160,15 +173,15 @@ android {
     // NOTE: The main goal of prefixing a flavor is to group flavors' folders together
     productFlavors {
         stbeta {
-            applicationId "com.roottube.tv"
+            applicationId "com.roottube.tv.next"
             targetSdkVersion project.properties.compileSdkVersion
         }
         ststable {
-            applicationId "com.roottube.tv"
+            applicationId "com.roottube.tv.next"
             targetSdkVersion project.properties.compileSdkVersion
         }
         stfdroid {
-            applicationId "com.roottube.tv"
+            applicationId "com.roottube.tv.next"
             minSdkVersion 21
             targetSdkVersion project.properties.compileSdkVersion
 

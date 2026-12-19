@@ -75,6 +75,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private BrowseSection mCurrentSection;
     private Video mCurrentVideo;
     private long mLastUpdateTimeMs = -1;
+    private String mLastClickedVideoId;
+    private long mLastClickMs;
     private int mBootSectionIndex;
     private int mBootstrapSectionId = -1;
 
@@ -431,9 +433,17 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
 
     @Override
     public void onVideoItemClicked(Video item) {
-        if (getContext() == null) {
+        if (getContext() == null || item == null) {
             return;
         }
+
+        // Direct card click + leanback click can both fire for one press.
+        long now = System.currentTimeMillis();
+        if (item.videoId != null && item.videoId.equals(mLastClickedVideoId) && now - mLastClickMs < 900) {
+            return;
+        }
+        mLastClickedVideoId = item.videoId;
+        mLastClickMs = now;
 
         // Check that channels new look enabled and we're on the first columnAdd commentMore actions
         if (belongsToChannelUploadsMultiGrid(item)) {

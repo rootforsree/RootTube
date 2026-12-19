@@ -17,7 +17,7 @@
          pure white, larger than the old 12sp leanback time text, bold
          weight in the RootTube font so it reads from the couch. -->
     <style name="PlayerTimeTextAppearance">
-        <item name="android:textSize">18sp</item>
+        <item name="android:textSize">14sp</item>
         <item name="android:textColor">@color/white</item>
         <item name="android:fontFamily">@font/roottube_sans</item>
         <item name="android:textStyle">bold</item>
@@ -26,7 +26,7 @@
     <!-- Secondary player info (quality, clock, ending time): dimmer white
          so the primary readout stays dominant. Regular weight. -->
     <style name="PlayerSecondaryTextAppearance">
-        <item name="android:textSize">14sp</item>
+        <item name="android:textSize">11sp</item>
         <item name="android:textColor">@color/white_70</item>
         <item name="android:fontFamily">@font/roottube_sans</item>
     </style>

@@ -16,7 +16,7 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
 
 public class GridItemPresenter extends Presenter {
     private static final DecelerateInterpolator sFocusInterpolator = new DecelerateInterpolator();
-    private static final float FOCUS_SCALE = 1.08f;
+    private static final float FOCUS_SCALE = 1.0f; // spec: border only, no zoom
     private final Fragment mainFragment;
 
     public GridItemPresenter(Fragment mainFragment) {

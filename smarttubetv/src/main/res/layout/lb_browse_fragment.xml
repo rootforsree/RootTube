@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- RootTube override of leanback browse layout: adds exact YouTube TV
+     top bar (search pill, mic, logo) as an overlay. Leanback ids kept. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/browse_dummy"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent" >
+
+    <androidx.leanback.widget.BrowseFrameLayout
+        android:focusable="true"
+        android:focusableInTouchMode="true"
+        android:descendantFocusability="afterDescendants"
+        android:id="@+id/browse_frame"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <androidx.leanback.widget.BrowseRowsFrameLayout
+            android:id="@+id/browse_container_dock"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <androidx.leanback.widget.ScaleFrameLayout
+                android:id="@+id/scale_frame"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+        </androidx.leanback.widget.BrowseRowsFrameLayout>
+
+        <FrameLayout
+            android:id="@+id/browse_headers_dock"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingEnd="50dp" />
+    </androidx.leanback.widget.BrowseFrameLayout>
+
+    <!-- Top bar: pill x128dp collapsed / 312dp expanded, y40dp, 306x38dp.
+         Mic 38dp, 12dp gap. Logo 102x26dp, top right, right margin 64dp,
+         y44dp. No clock. -->
+    <LinearLayout
+        android:id="@+id/roottube_top_bar"
+        android:layout_width="wrap_content"
+        android:layout_height="38dp"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="128dp"
+        android:layout_marginTop="40dp"
+        android:orientation="horizontal">
+        <TextView
+            android:id="@+id/roottube_search_pill"
+            android:layout_width="306dp"
+            android:layout_height="38dp"
+            android:background="@drawable/roottube_search_pill"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:gravity="center_vertical"
+            android:paddingStart="18dp"
+            android:text="Search"
+            android:textColor="#AAAAAA"
+            android:textSize="17sp" />
+        <ImageButton
+            android:id="@+id/roottube_mic_button"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginStart="12dp"
+            android:background="@drawable/roottube_mic_circle"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:padding="10dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/lb_ic_search_mic_out"
+            android:contentDescription="Voice search" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/roottube_top_logo"
+        android:layout_width="102dp"
+        android:layout_height="26dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="44dp"
+        android:layout_marginEnd="64dp"
+        android:scaleType="fitXY"
+        android:src="@mipmap/app_logo"
+        android:contentDescription="YouTube" />
+</FrameLayout>

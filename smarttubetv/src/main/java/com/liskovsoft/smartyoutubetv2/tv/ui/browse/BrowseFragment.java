@@ -8,6 +8,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.DecelerateInterpolator;
+import android.animation.ValueAnimator;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
@@ -102,7 +103,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         // the headers view may not exist yet on some configurations.
         try {
             if (getHeadersSupportFragment() != null && getHeadersSupportFragment().getView() != null) {
-                getHeadersSupportFragment().getView().setBackgroundResource(R.drawable.roottube_glass_panel);
+                getHeadersSupportFragment().getView().setBackgroundColor(0x00000000); // transparent: rail must not cover content
             }
         } catch (Exception e) {
             // Glass drawable not delivered yet; sidebar keeps its solid color.
@@ -129,7 +130,176 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             // Sidebar shows without entrance animation.
         }
 
+        setupTopBar(root);
+
+        // Headers child fragment view is created async; retry until it exists.
+        root.postDelayed(() -> setupSidebarCollapse(root), 500);
+        root.postDelayed(() -> setupSidebarCollapse(root), 2000);
+
         return root;
+    }
+
+    private boolean mSidebarExpanded = true;
+    private boolean mSidebarCollapseSetup = false;
+    private View mRootView;
+    private ValueAnimator mSidebarAnimator;
+
+    private void setupTopBar(View root) {
+        mRootView = root;
+        View pill = root.findViewById(R.id.roottube_search_pill);
+        if (pill != null) {
+            pill.setOnClickListener(v -> SearchPresenter.instance(getContext()).startSearch(null));
+        }
+        View mic = root.findViewById(R.id.roottube_mic_button);
+        if (mic != null) {
+            mic.setOnClickListener(v -> SearchPresenter.instance(getContext()).startVoice());
+        }
+    }
+
+    /**
+     * YouTube TV sidebar behavior: icon rail when focus is in content,
+     * expanded labeled sidebar when focus moves into the sidebar.
+     * Width animates; labels fade with it.
+     */
+    private void setupSidebarCollapse(View root) {
+        try {
+            if (mSidebarCollapseSetup) return;
+            if (getHeadersSupportFragment() == null) return;
+            final View headersView = getHeadersSupportFragment().getView();
+            if (headersView == null) return;
+            mSidebarCollapseSetup = true;
+            headersView.setBackgroundColor(0x00000000);
+            // Initial state: content holds focus on launch, no focus-change
+            // event fires, so collapse to rail explicitly.
+            headersView.post(() -> setSidebarExpanded(headersView, false));
+            headersView.postDelayed(() -> { if (!mSidebarExpanded) setSidebarExpanded(headersView, false); }, 1500);
+            root.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, newFocus) -> {
+                boolean inSidebar = false;
+                View v = newFocus;
+                while (v != null) {
+                    if (v == headersView) { inSidebar = true; break; }
+                    v = v.getParent() instanceof View ? (View) v.getParent() : null;
+                }
+                setSidebarExpanded(headersView, inSidebar);
+            });
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void setSidebarExpanded(View headersView, boolean expanded) {
+        if (expanded == mSidebarExpanded && headersView.getLayoutParams() != null
+                && headersView.getLayoutParams().width > 0) {
+            // still sync labels on first call
+        }
+        mSidebarExpanded = expanded;
+        float density = headersView.getResources().getDisplayMetrics().density;
+        int target = (int) ((expanded ? 248 : 72) * density);
+        int current = headersView.getWidth();
+        if (current <= 0) current = target;
+        // Content shifts with the sidebar: content x 80dp collapsed
+        // (72 margin + 8 row padding) to 264dp expanded (256 + 8).
+        // Search pill x 128dp collapsed to 312dp expanded.
+        final int contentFrom = currentContentMargin(density, expanded);
+        final int contentTo = (int) ((expanded ? 256 : 72) * density);
+        final int pillFrom = currentPillMargin(density, expanded);
+        final int pillTo = (int) ((expanded ? 312 : 128) * density);
+        if (mSidebarAnimator != null) {
+            mSidebarAnimator.cancel();
+        }
+        if (current == target && contentFrom == contentTo) {
+            applyHeadersWidth(headersView, target);
+            applyContentMargin(contentTo);
+            applyPillMargin(pillTo);
+        } else {
+            ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+            mSidebarAnimator = animator;
+            animator.setDuration(220);
+            animator.setInterpolator(new DecelerateInterpolator());
+            final int fromWidth = current;
+            animator.addUpdateListener(a -> {
+                float f = (float) a.getAnimatedValue();
+                applyHeadersWidth(headersView, (int) (fromWidth + (target - fromWidth) * f));
+                applyContentMargin((int) (contentFrom + (contentTo - contentFrom) * f));
+                applyPillMargin((int) (pillFrom + (pillTo - pillFrom) * f));
+            });
+            animator.start();
+        }
+        setHeaderLabelsVisible(headersView, expanded);
+    }
+
+    private int currentContentMargin(float density, boolean expanded) {
+        if (mRootView != null) {
+            View scale = mRootView.findViewById(R.id.scale_frame);
+            if (scale != null && scale.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                return ((ViewGroup.MarginLayoutParams) scale.getLayoutParams()).getMarginStart();
+            }
+        }
+        return (int) ((expanded ? 72 : 256) * density);
+    }
+
+    private int currentPillMargin(float density, boolean expanded) {
+        if (mRootView != null) {
+            View bar = mRootView.findViewById(R.id.roottube_top_bar);
+            if (bar != null && bar.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                return ((ViewGroup.MarginLayoutParams) bar.getLayoutParams()).getMarginStart();
+            }
+        }
+        return (int) ((expanded ? 128 : 312) * density);
+    }
+
+    private void applyContentMargin(int margin) {
+        if (mRootView == null) return;
+        View scale = mRootView.findViewById(R.id.scale_frame);
+        if (scale != null && scale.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) scale.getLayoutParams();
+            if (lp.getMarginStart() != margin) {
+                lp.setMarginStart(margin);
+                scale.setLayoutParams(lp);
+            }
+        }
+    }
+
+    private void applyPillMargin(int margin) {
+        if (mRootView == null) return;
+        View bar = mRootView.findViewById(R.id.roottube_top_bar);
+        if (bar != null && bar.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) bar.getLayoutParams();
+            if (lp.getMarginStart() != margin) {
+                lp.setMarginStart(margin);
+                bar.setLayoutParams(lp);
+            }
+        }
+    }
+
+    private void applyHeadersWidth(View headersView, int width) {
+        ViewGroup.LayoutParams lp = headersView.getLayoutParams();
+        if (lp != null && lp.width != width) {
+            lp.width = width;
+            headersView.setLayoutParams(lp);
+        }
+        int gridId = headersView.getResources().getIdentifier(
+                "browse_headers", "id", headersView.getContext().getPackageName());
+        View grid = gridId != 0 ? headersView.findViewById(gridId) : null;
+        if (grid != null) {
+            ViewGroup.LayoutParams glp = grid.getLayoutParams();
+            if (glp != null && glp.width != width) {
+                glp.width = width;
+                grid.setLayoutParams(glp);
+            }
+        }
+        headersView.requestLayout();
+    }
+
+    private void setHeaderLabelsVisible(View view, boolean visible) {
+        if (view.getId() == R.id.header_label) {
+            view.setVisibility(visible ? View.VISIBLE : View.GONE);
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                setHeaderLabelsVisible(group.getChildAt(i), visible);
+            }
+        }
     }
 
     @Override
@@ -556,7 +726,8 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
         Drawable bridgeIcon = Utils.getDrawable(getContext(), splashPresenter.getBridgePackageName(), "app_icon");
 
-        // Top right corner logo
-        setBadgeDrawable(bridgeIcon != null ? bridgeIcon : appLogoRes > 0 ? ContextCompat.getDrawable(getContext(), appLogoRes) : null);
+        // Logo lives in the top bar overlay at exact spec position.
+        // No badge, no clock beside it.
+        setBadgeDrawable(null);
     }
 }

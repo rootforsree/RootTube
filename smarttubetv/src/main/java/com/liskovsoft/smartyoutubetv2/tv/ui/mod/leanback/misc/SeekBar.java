@@ -92,7 +92,7 @@ public final class SeekBar extends View {
     public SeekBar(Context context, AttributeSet attrs) {
         super(context, attrs);
         setWillNotDraw(false);
-        mBackgroundPaint.setColor(Color.GRAY);
+        mBackgroundPaint.setColor(0x59FFFFFF); // spec remaining track rgba(255,255,255,0.35)
         mSecondProgressPaint.setColor(Color.LTGRAY);
         mProgressPaint.setColor(Color.RED);
         mKnobPaint.setColor(Color.WHITE);
@@ -145,8 +145,8 @@ public final class SeekBar extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
-        final int radius = isFocused() ? mActiveRadius : mBarHeight / 2;
-        canvas.drawRoundRect(mBackgroundRect, radius, radius, mBackgroundPaint);
+        final int radius = mActiveRadius; // spec knob 12dp diameter, always visible with overlay
+        canvas.drawRoundRect(mBackgroundRect, mBarHeight / 2, mBarHeight / 2, mBackgroundPaint);
         if (mSecondProgressRect.right > mSecondProgressRect.left) {
             canvas.drawRoundRect(mSecondProgressRect, radius, radius, mSecondProgressPaint);
         }
@@ -245,7 +245,7 @@ public final class SeekBar extends View {
         mBackgroundRect.set(mBarHeight / 2, verticalPadding,
                 width - mBarHeight / 2, height - verticalPadding);
 
-        final int radius = isFocused() ? mActiveRadius : mBarHeight / 2;
+        final int radius = mActiveRadius;
         final int progressWidth = width - radius * 2;
         final float progressPixels = mProgress / (float) mMax * progressWidth;
         mProgressRect.set(mBarHeight / 2, verticalPadding, mBarHeight / 2 + progressPixels,

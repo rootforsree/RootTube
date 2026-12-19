@@ -35,7 +35,7 @@ public class ChannelCardPresenter extends LongClickPresenter {
     private static final String TAG = VideoCardPresenter.class.getSimpleName();
     // RootTube v2.1 motion: one shared interpolator, no per-event allocation.
     private static final DecelerateInterpolator sFocusInterpolator = new DecelerateInterpolator();
-    private static final float FOCUS_SCALE = 1.08f;
+    private static final float FOCUS_SCALE = 1.0f; // spec: border only, no zoom
     private int mDefaultBackgroundColor;
     private int mDefaultTextColor;
     private int mNewContentBackgroundColor;
@@ -109,10 +109,8 @@ public class ChannelCardPresenter extends LongClickPresenter {
             }
         });
 
-        // RootTube v2.1: entrance fade at medium speed on holder creation.
-        container.setAlpha(0f);
-        container.animate().alpha(1f).setDuration(animMedium(context))
-                .setInterpolator(sFocusInterpolator).start();
+        // No entrance fade: first paint must show thumbnails at full alpha.
+        container.setAlpha(1f);
 
         return new ViewHolder(container);
     }

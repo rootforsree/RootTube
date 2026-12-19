@@ -230,6 +230,14 @@ public class VideoPlayerGlue extends MaxControlsVideoPlayerGlue<PlayerAdapter> i
         mActionListener.onPrevious();
     }
 
+    /** Overlay pills dispatch the same actions as the leanback row. */
+    public void performActionById(int actionId) {
+        Action action = mActions.get(actionId);
+        if (action != null) {
+            onActionClicked(action);
+        }
+    }
+
     public void togglePlayback() {
         if (isPlaying()) {
             pause();
