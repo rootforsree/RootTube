@@ -1317,7 +1317,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             }
         });
         bindPill(overlay, R.id.player_channel_avatar, R.id.action_channel);
-        bindPill(overlay, R.id.player_pill_description, R.id.action_video_info);
+        bindPill(overlay, R.id.player_pill_description, R.id.action_info);
         bindPill(overlay, R.id.player_pill_subscribe, R.id.action_subscribe);
         bindPill(overlay, R.id.player_pill_like, R.id.action_thumbs_up);
         bindPill(overlay, R.id.player_pill_dislike, R.id.action_thumbs_down);
