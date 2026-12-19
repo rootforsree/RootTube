@@ -42,7 +42,7 @@
         android:layout_width="wrap_content"
         android:layout_height="38dp"
         android:layout_gravity="top|start"
-        android:layout_marginStart="128dp"
+        android:layout_marginStart="140dp"
         android:layout_marginTop="40dp"
         android:orientation="horizontal">
         <TextView

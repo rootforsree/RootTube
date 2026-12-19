@@ -34,6 +34,8 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.SearchPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SplashPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.common.misc.CrashRestorer;
+import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerData;
+import com.liskovsoft.smartyoutubetv2.common.prefs.PlayerTweaksData;
 import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.presenter.IconHeaderItemPresenter;
@@ -146,6 +148,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
     private void setupTopBar(View root) {
         mRootView = root;
+        applyFastDefaultsOnce();
         View pill = root.findViewById(R.id.roottube_search_pill);
         if (pill != null) {
             pill.setOnClickListener(v -> SearchPresenter.instance(getContext()).startSearch(null));
@@ -153,6 +156,25 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         View mic = root.findViewById(R.id.roottube_mic_button);
         if (mic != null) {
             mic.setOnClickListener(v -> SearchPresenter.instance(getContext()).startVoice());
+        }
+    }
+
+    /**
+     * One-time fast defaults: Cronet network engine (HTTP/3 to Google CDN)
+     * and Highest video buffer. Runs once, user can change both in
+     * Settings afterwards and the choice sticks.
+     */
+    private void applyFastDefaultsOnce() {
+        try {
+            android.content.SharedPreferences prefs = getContext()
+                    .getSharedPreferences("roottube_fast_defaults", android.content.Context.MODE_PRIVATE);
+            if (!prefs.getBoolean("applied_v1", false)) {
+                PlayerTweaksData.instance(getContext())
+                        .setPlayerDataSource(PlayerTweaksData.PLAYER_DATA_SOURCE_CRONET);
+                PlayerData.instance(getContext()).setVideoBufferType(PlayerData.BUFFER_HIGHEST);
+                prefs.edit().putBoolean("applied_v1", true).apply();
+            }
+        } catch (Exception ignored) {
         }
     }
 
@@ -193,16 +215,16 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         }
         mSidebarExpanded = expanded;
         float density = headersView.getResources().getDisplayMetrics().density;
-        int target = (int) ((expanded ? 248 : 72) * density);
+        int target = (int) ((expanded ? 260 : 84) * density);
         int current = headersView.getWidth();
         if (current <= 0) current = target;
         // Content shifts with the sidebar: content x 80dp collapsed
         // (72 margin + 8 row padding) to 264dp expanded (256 + 8).
         // Search pill x 128dp collapsed to 312dp expanded.
         final int contentFrom = currentContentMargin(density, expanded);
-        final int contentTo = (int) ((expanded ? 256 : 72) * density);
+        final int contentTo = (int) ((expanded ? 268 : 84) * density);
         final int pillFrom = currentPillMargin(density, expanded);
-        final int pillTo = (int) ((expanded ? 312 : 128) * density);
+        final int pillTo = (int) ((expanded ? 324 : 140) * density);
         if (mSidebarAnimator != null) {
             mSidebarAnimator.cancel();
         }
@@ -234,7 +256,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 return ((ViewGroup.MarginLayoutParams) scale.getLayoutParams()).getMarginStart();
             }
         }
-        return (int) ((expanded ? 72 : 256) * density);
+        return (int) ((expanded ? 84 : 268) * density);
     }
 
     private int currentPillMargin(float density, boolean expanded) {
@@ -244,7 +266,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
                 return ((ViewGroup.MarginLayoutParams) bar.getLayoutParams()).getMarginStart();
             }
         }
-        return (int) ((expanded ? 128 : 312) * density);
+        return (int) ((expanded ? 140 : 324) * density);
     }
 
     private void applyContentMargin(int margin) {

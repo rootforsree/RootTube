@@ -21,8 +21,8 @@ import com.liskovsoft.smartyoutubetv2.tv.R;
  */
 public final class ProgressBarManager {
     // Default delay for progress bar widget.
-    private static final long SHOW_DELAY_MS = 500;
-    private static final long HIDE_DELAY_MS = 50;
+    private static final long SHOW_DELAY_MS = 900;
+    private static final long HIDE_DELAY_MS = 300;
     private long mHideTimeMs;
     
     ViewGroup rootView;
