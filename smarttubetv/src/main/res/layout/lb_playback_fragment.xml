@@ -268,70 +268,61 @@
             android:layout_marginTop="421dp"
             android:orientation="horizontal"
             android:gravity="center_vertical">
-            <TextView
+            <ImageButton
                 android:id="@+id/player_pill_like"
-                android:layout_width="wrap_content"
+                android:layout_width="44dp"
                 android:layout_height="38dp"
+                
                 android:background="@drawable/roottube_action_pill"
                 android:focusable="true"
-                android:gravity="center"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="Like"
-                android:textColor="#FFFFFF"
-                android:textSize="15sp" />
-            <TextView
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/lb_ic_thumb_up_outline"
+                android:contentDescription="Like" />
+            <ImageButton
                 android:id="@+id/player_pill_dislike"
-                android:layout_width="wrap_content"
+                android:layout_width="44dp"
                 android:layout_height="38dp"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="8dp"
                 android:background="@drawable/roottube_action_pill"
                 android:focusable="true"
-                android:gravity="center"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="Dislike"
-                android:textColor="#FFFFFF"
-                android:textSize="15sp" />
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/lb_ic_thumb_down_outline"
+                android:contentDescription="Dislike" />
             <TextView
                 android:id="@+id/player_pill_cc"
-                android:layout_width="wrap_content"
+                android:layout_width="44dp"
                 android:layout_height="38dp"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="8dp"
                 android:background="@drawable/roottube_action_pill"
                 android:focusable="true"
                 android:gravity="center"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
                 android:text="CC"
                 android:textColor="#FFFFFF"
                 android:textSize="15sp" />
-            <TextView
+            <ImageButton
                 android:id="@+id/player_pill_speed"
-                android:layout_width="wrap_content"
+                android:layout_width="44dp"
                 android:layout_height="38dp"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="8dp"
                 android:background="@drawable/roottube_action_pill"
                 android:focusable="true"
-                android:gravity="center"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="Speed"
-                android:textColor="#FFFFFF"
-                android:textSize="15sp" />
-            <TextView
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/action_video_speed"
+                android:contentDescription="Speed" />
+            <ImageButton
                 android:id="@+id/player_pill_quality"
-                android:layout_width="wrap_content"
+                android:layout_width="44dp"
                 android:layout_height="38dp"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="8dp"
                 android:background="@drawable/roottube_action_pill"
                 android:focusable="true"
-                android:gravity="center"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:text="Quality"
-                android:textColor="#FFFFFF"
-                android:textSize="15sp" />
+                android:padding="9dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/lb_ic_hq"
+                android:contentDescription="Quality" />
         </LinearLayout>
 
         <HorizontalScrollView

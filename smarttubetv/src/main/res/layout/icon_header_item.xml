@@ -4,11 +4,12 @@
      (IconHeaderItemPresenter) so its alpha can glide with focus. -->
 <androidx.leanback.widget.NonOverlappingLinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_width="216dp"
+    android:layout_height="40dp"
+    android:layout_marginStart="16dp"
     android:orientation="horizontal"
     android:gravity="center_vertical"
-    android:paddingLeft="24dp"
+    android:paddingLeft="20dp"
     android:paddingRight="12dp"
     android:paddingTop="10dp"
     android:paddingBottom="10dp">
@@ -28,7 +29,7 @@
         android:textSize="17sp"
 
         android:singleLine="true"
-        android:maxWidth="150sp"
+        android:maxWidth="148dp"
         android:marqueeRepeatLimit="marquee_forever"
         android:ellipsize="marquee"
         android:scrollHorizontally="true"

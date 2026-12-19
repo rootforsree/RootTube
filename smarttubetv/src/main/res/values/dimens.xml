@@ -146,7 +146,7 @@
     <dimen name="lb_control_button_secondary_diameter">52dp</dimen>
     <dimen name="lb_control_button_secondary_height">52dp</dimen>
     <item name="lb_browse_rows_scale" type="fraction">100%</item>
-    <dimen name="lb_playback_transport_control_row_padding_bottom">131dp</dimen>
+    <dimen name="lb_playback_transport_control_row_padding_bottom">110dp</dimen>
     <dimen name="lb_control_icon_width">22dp</dimen>
     <dimen name="lb_control_icon_height">22dp</dimen>
 </resources>
