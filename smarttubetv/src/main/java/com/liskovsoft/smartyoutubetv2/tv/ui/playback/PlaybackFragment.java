@@ -494,15 +494,18 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
     private boolean focusNextVideos() {
         setOverlayAutoHide(false);
+        // Peek-row cards inside the HorizontalScrollView refuse
+        // focus on the TV (Down from toolbar stayed on Pause in
+        // nightly-45/46 tests). The full suggestions row is the
+        // real next-videos row, so land there.
+        if (!isSuggestionsEmpty()) {
+            setPlayerRowIndex(1);
+            return true;
+        }
         android.widget.LinearLayout recsRow = getView().findViewById(R.id.player_recs_row);
         if (recsRow != null && recsRow.getChildCount() > 0) {
             View first = recsRow.getChildAt(0);
             first.post(() -> first.requestFocus());
-            return true;
-        }
-        if (!isSuggestionsEmpty()) {
-            setPlayerRowIndex(1);
-            return true;
         }
         return true;
     }
