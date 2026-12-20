@@ -278,8 +278,19 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     private int mLastToolbarId = R.id.player_btn_play_pause;
 
     public boolean onDispatchKeyEvent(KeyEvent event) {
-        if (event.getAction() != KeyEvent.ACTION_DOWN || getView() == null
-                || !isOverlayShown()) {
+        if (event.getAction() != KeyEvent.ACTION_DOWN || getView() == null) {
+            return false;
+        }
+        if (!isOverlayShown()) {
+            // Down/Up with controls hidden: show controls on the seek
+            // bar first, like real YouTube. Without this Leanback jumps
+            // straight to the chapters/suggestions row.
+            int kc = event.getKeyCode();
+            if (kc == KeyEvent.KEYCODE_DPAD_DOWN || kc == KeyEvent.KEYCODE_DPAD_UP) {
+                showControls(true);
+                getView().post(this::focusSeek);
+                return true;
+            }
             return false;
         }
         int keyCode = event.getKeyCode();
@@ -1577,6 +1588,10 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
                 card.setLayoutParams(lp);
                 card.setFocusable(true);
                 card.setBackgroundResource(R.drawable.roottube_rec_card);
+                // Foreground ring: background ring hides behind the thumb.
+                if (android.os.Build.VERSION.SDK_INT >= 23) {
+                    card.setForeground(getContext().getDrawable(R.drawable.roottube_rec_card));
+                }
                 android.widget.ImageView thumb = new android.widget.ImageView(getContext());
                 thumb.setLayoutParams(new android.widget.LinearLayout.LayoutParams(cardW, cardH));
                 thumb.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
