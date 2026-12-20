@@ -346,6 +346,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
                     return focusSeek();
                 }
                 if (zone == ZONE_SEEK) {
+                    setOverlayAutoHide(true);
                     hideControlsOverlay(true);
                     return true;
                 }
@@ -413,7 +414,17 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         return false;
     }
 
+    private void setOverlayAutoHide(boolean enable) {
+        // Keys consumed by this bridge never reach Leanback, so its
+        // auto-hide timer keeps running while the user walks the
+        // toolbar. Hold the overlay open in toolbar/recs zones.
+        if (mPlayerGlue != null) {
+            mPlayerGlue.setControlsOverlayAutoHideEnabled(enable);
+        }
+    }
+
     private boolean focusToolbar() {
+        setOverlayAutoHide(false);
         View target = getView().findViewById(mLastToolbarId);
         if (target == null || target.getVisibility() != View.VISIBLE) {
             target = getView().findViewById(R.id.player_btn_play_pause);
@@ -427,6 +438,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     }
 
     private boolean focusSeek() {
+        setOverlayAutoHide(true);
         setPlayerRowIndex(0);
         View seek = getView().findViewById(R.id.playback_progress);
         if (seek != null && seek.requestFocus()) {
@@ -443,6 +455,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     }
 
     private boolean focusNextVideos() {
+        setOverlayAutoHide(false);
         android.widget.LinearLayout recsRow = getView().findViewById(R.id.player_recs_row);
         if (recsRow != null && recsRow.getChildCount() > 0) {
             View first = recsRow.getChildAt(0);
@@ -467,8 +480,10 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         }
         int next = Math.max(0, Math.min(TOOLBAR_IDS.length - 1, current + delta));
         View target = getView().findViewById(TOOLBAR_IDS[next]);
-        if (target != null && target.requestFocus()) {
+        if (target != null) {
             mLastToolbarId = TOOLBAR_IDS[next];
+            final View t = target;
+            t.post(() -> t.requestFocus());
         }
         return true;
     }
