@@ -187,6 +187,11 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
      * Update background depending what's shown: controls or suggestions
      */
     private void updatePlayerBackground() {
+        if (mNextVideosMode) {
+            // Next-videos mode: video plays behind, no dark wash.
+            setBackgroundResource(android.R.color.transparent);
+            return;
+        }
         if (isOverlayShown()) {
             setBackgroundResource(isSuggestionsShown() ? R.drawable.player_background_suggestions : R.drawable.player_background_controls);
         }
@@ -277,6 +282,12 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     };
     private int mLastToolbarId = R.id.player_btn_play_pause;
     private long mControlsShownAtMs;
+    // Next-videos mode: Down from the toolbar hides every control
+    // (seek, toolbar, title, scrim) and leaves only the next-videos
+    // row over the playing video. Up brings the toolbar back.
+    private boolean mNextVideosMode;
+    private boolean mNextFullSuggestions;
+    private int mLastRecIndex;
 
     public boolean onDispatchKeyEvent(KeyEvent event) {
         if (event.getAction() != KeyEvent.ACTION_DOWN || getView() == null) {
@@ -333,7 +344,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         if (zone == ZONE_TOOLBAR) {
             mLastToolbarId = focused.getId();
         }
-        if (zone == ZONE_TOOLBAR || zone == ZONE_RECS) {
+        if (zone == ZONE_TOOLBAR || zone == ZONE_RECS
+                || (mNextVideosMode && zone == ZONE_SUGGESTIONS)) {
             // Re-show on every key: Leanback's pending auto-hide
             // runnable still fires after disabling auto-hide, which
             // hid the toolbar ~2s into walking it and dumped focus
@@ -357,10 +369,22 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
                     return focusNextVideos();
                 }
                 if (zone == ZONE_RECS) {
-                    // Below the peek row are the full suggestion rows.
+                    // Below the next-videos row are the full
+                    // suggestion rows. Controls stay hidden there.
                     if (!isSuggestionsEmpty()) {
-                        setPlayerRowIndex(1);
-                        return true;
+                        mNextFullSuggestions = true;
+                        syncPlayerScrim(true);
+                        if (mRowsSupportFragment != null
+                                && mRowsSupportFragment.getVerticalGridView() != null) {
+                            androidx.leanback.widget.VerticalGridView grid =
+                                    mRowsSupportFragment.getVerticalGridView();
+                            grid.post(() -> {
+                                grid.requestFocus();
+                                grid.setSelectedPosition(1);
+                            });
+                        } else {
+                            setPlayerRowIndex(1);
+                        }
                     }
                     return true;
                 }
@@ -371,6 +395,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
                 }
                 if (zone == ZONE_SUGGESTIONS) {
                     if (getPlayerRowIndex() <= 1) {
+                        exitNextVideosMode();
                         setPlayerRowIndex(0);
                         getView().post(this::focusToolbar);
                         return true;
@@ -462,6 +487,9 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     }
 
     private boolean focusToolbar() {
+        exitNextVideosMode();
+        showControlsOverlay(true);
+        mControlsShownAtMs = System.currentTimeMillis();
         setOverlayAutoHide(false);
         View target = getView().findViewById(mLastToolbarId);
         if (target == null || target.getVisibility() != View.VISIBLE) {
@@ -476,6 +504,9 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     }
 
     private boolean focusSeek() {
+        exitNextVideosMode();
+        showControlsOverlay(true);
+        mControlsShownAtMs = System.currentTimeMillis();
         setOverlayAutoHide(true);
         setPlayerRowIndex(0);
         View seek = getView().findViewById(R.id.playback_progress);
@@ -493,35 +524,59 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     }
 
     private boolean focusNextVideos() {
-        setOverlayAutoHide(false);
-        // Peek-row cards inside the HorizontalScrollView refuse
-        // focus on the TV (Down from toolbar stayed on Pause in
-        // nightly-45/46 tests). The full suggestions row is the
-        // real next-videos row, so land there.
-        if (!isSuggestionsEmpty()) {
-            // Focus lives in the overlay, outside the dock, so a
-            // bare setSelectedPosition scrolls nothing and focus
-            // stays on the toolbar. Hand focus to the dock grid
-            // first, then select the suggestions row.
-            if (mRowsSupportFragment != null
-                    && mRowsSupportFragment.getVerticalGridView() != null) {
-                androidx.leanback.widget.VerticalGridView grid =
-                        mRowsSupportFragment.getVerticalGridView();
-                grid.post(() -> {
-                    grid.requestFocus();
-                    grid.setSelectedPosition(1);
-                });
-            } else {
-                setPlayerRowIndex(1);
-            }
-            return true;
-        }
+        // Down from toolbar: hide ALL controls, show only the
+        // next-videos row, video keeps playing behind it.
         android.widget.LinearLayout recsRow = getView().findViewById(R.id.player_recs_row);
-        if (recsRow != null && recsRow.getChildCount() > 0) {
-            View first = recsRow.getChildAt(0);
-            first.post(() -> first.requestFocus());
+        boolean hasRecs = recsRow != null && recsRow.getChildCount() > 0;
+        if (!hasRecs && isSuggestionsEmpty()) {
+            return true; // nothing below, stay on the toolbar
+        }
+        mNextVideosMode = true;
+        mNextFullSuggestions = !hasRecs;
+        setOverlayAutoHide(false);
+        showControlsOverlay(true);
+        syncPlayerScrim(true);
+        if (hasRecs) {
+            focusRecCard(mLastRecIndex);
+        } else if (mRowsSupportFragment != null
+                && mRowsSupportFragment.getVerticalGridView() != null) {
+            androidx.leanback.widget.VerticalGridView grid =
+                    mRowsSupportFragment.getVerticalGridView();
+            grid.post(() -> {
+                grid.requestFocus();
+                grid.setSelectedPosition(1);
+            });
         }
         return true;
+    }
+
+    private void exitNextVideosMode() {
+        if (!mNextVideosMode) {
+            return;
+        }
+        mNextVideosMode = false;
+        mNextFullSuggestions = false;
+        syncPlayerScrim(true);
+    }
+
+    private void focusRecCard(int index) {
+        android.widget.LinearLayout recsRow = getView().findViewById(R.id.player_recs_row);
+        if (recsRow == null || recsRow.getChildCount() == 0) {
+            return;
+        }
+        int clamped = Math.max(0, Math.min(recsRow.getChildCount() - 1, index));
+        mLastRecIndex = clamped;
+        View card = recsRow.getChildAt(clamped);
+        card.post(() -> {
+            card.requestFocus();
+            View scroll = getView() != null
+                    ? getView().findViewById(R.id.player_recs_scroll) : null;
+            if (scroll instanceof android.widget.HorizontalScrollView) {
+                float density = getResources().getDisplayMetrics().density;
+                ((android.widget.HorizontalScrollView) scroll).smoothScrollTo(
+                        Math.max(0, card.getLeft() - (int) (52 * density)), 0);
+            }
+        });
     }
 
     private boolean moveInToolbar(int delta) {
@@ -548,12 +603,10 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             return false;
         }
         int current = recsRow.indexOfChild(focused);
-        int next = Math.max(0, Math.min(recsRow.getChildCount() - 1, current + delta));
-        View target = recsRow.getChildAt(next);
-        if (target != null) {
-            final View t = target;
-            t.post(() -> t.requestFocus());
+        if (current < 0) {
+            current = mLastRecIndex;
         }
+        focusRecCard(current + delta);
         return true;
     }
 
@@ -1578,15 +1631,22 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         if (getView() == null) {
             return;
         }
+        if (!controlsShown) {
+            // Overlay fully hidden: next mode ends, chrome resets so
+            // the next Down/Up shows the seek bar first as before.
+            mNextVideosMode = false;
+            mNextFullSuggestions = false;
+        }
+        boolean next = controlsShown && mNextVideosMode;
+        boolean full = next && mNextFullSuggestions;
 
         View scrim = getView().findViewById(R.id.player_scrim);
-
         if (scrim != null) {
-            scrim.setVisibility(controlsShown ? View.VISIBLE : View.GONE);
+            scrim.setVisibility(controlsShown && !next ? View.VISIBLE : View.GONE);
         }
         View titleOverlay = getView().findViewById(R.id.player_title_overlay);
         if (titleOverlay != null) {
-            titleOverlay.setVisibility(controlsShown ? View.VISIBLE : View.GONE);
+            titleOverlay.setVisibility(controlsShown && !next ? View.VISIBLE : View.GONE);
         }
         View controlsOverlay = getView().findViewById(R.id.player_controls_overlay);
         if (controlsOverlay != null) {
@@ -1595,6 +1655,46 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
                 setupPlayerOverlay(controlsOverlay);
             }
         }
+        // Toolbar groups hide in next mode; the recs row stays.
+        int toolbarVis = next ? View.GONE : View.VISIBLE;
+        int[] toolbarGroups = {R.id.player_toolbar_center,
+                R.id.player_toolbar_start, R.id.player_toolbar_end};
+        for (int id : toolbarGroups) {
+            View group = getView().findViewById(id);
+            if (group != null) {
+                group.setVisibility(toolbarVis);
+            }
+        }
+        View recsScroll = getView().findViewById(R.id.player_recs_scroll);
+        if (recsScroll != null) {
+            recsScroll.setVisibility(full ? View.GONE : View.VISIBLE);
+            // Peek position under the toolbar normally; in next mode
+            // the row rises so the whole card and title are visible
+            // at the bottom of the screen.
+            if (recsScroll.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                float density = getResources().getDisplayMetrics().density;
+                ViewGroup.MarginLayoutParams lp =
+                        (ViewGroup.MarginLayoutParams) recsScroll.getLayoutParams();
+                int top = (int) ((next && !full ? 348 : 488) * density);
+                if (lp.topMargin != top) {
+                    lp.topMargin = top;
+                    recsScroll.setLayoutParams(lp);
+                }
+            }
+        }
+        // The Leanback dock holds the seek row and the suggestion
+        // rows. Hide it in next peek mode so no seek bar survives;
+        // in full-suggestions mode keep the dock but hide the seek
+        // transport row inside it.
+        View dock = getView().findViewById(R.id.playback_controls_dock);
+        if (dock != null) {
+            dock.setVisibility(next && !full ? View.GONE : View.VISIBLE);
+        }
+        View transportRow = getView().findViewById(R.id.transport_row);
+        if (transportRow != null) {
+            transportRow.setVisibility(full ? View.GONE : View.VISIBLE);
+        }
+        updatePlayerBackground();
     }
 
     private boolean mPlayerOverlaySetup;
@@ -1666,6 +1766,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
                 lp.setMarginEnd(gap);
                 card.setLayoutParams(lp);
                 card.setFocusable(true);
+                card.setFocusableInTouchMode(true);
                 card.setBackgroundResource(R.drawable.roottube_rec_card);
                 // Foreground ring: background ring hides behind the thumb.
                 if (android.os.Build.VERSION.SDK_INT >= 23) {
@@ -1686,6 +1787,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
                 title.setTextSize(13);
                 title.setMaxLines(2);
                 title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                title.setShadowLayer(3f, 1f, 1f, 0xCC000000);
                 card.addView(title);
                 card.setOnClickListener(v -> mPlaybackPresenter.onSuggestionItemClicked(video));
                 card.setOnLongClickListener(v -> {

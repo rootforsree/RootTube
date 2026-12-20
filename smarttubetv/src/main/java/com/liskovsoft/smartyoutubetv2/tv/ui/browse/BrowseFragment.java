@@ -146,9 +146,14 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
     private View mRootView;
     private ValueAnimator mSidebarAnimator;
 
+    private Handler mClockHandler;
+    private Runnable mClockTicker;
+    private android.animation.ObjectAnimator mLiveDotPulse;
+
     private void setupTopBar(View root) {
         mRootView = root;
         applyFastDefaultsOnce();
+        setupClock(root);
         View pill = root.findViewById(R.id.roottube_search_pill);
         if (pill != null) {
             pill.setOnClickListener(v -> SearchPresenter.instance(getContext()).startSearch(null));
@@ -158,6 +163,52 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             mic.setOnClickListener(v -> SearchPresenter.instance(getContext()).startVoice());
         }
     }
+
+
+    /**
+     * Live clock + date + greeting in the gap between mic and logo.
+     * Chosen over weather: fully offline, no API key, never stale or
+     * wrong, and it fills the empty top bar without clutter. Updates
+     * every 20 seconds, dot pulses like a live indicator. The block
+     * is not focusable and hides while the sidebar is expanded, when
+     * the wider search pill reaches the logo.
+     */
+    private void setupClock(View root) {
+        final android.widget.TextView greeting = root.findViewById(R.id.roottube_clock_greeting);
+        final android.widget.TextView time = root.findViewById(R.id.roottube_clock_time);
+        if (greeting == null || time == null) {
+            return;
+        }
+        if (mClockHandler == null) {
+            mClockHandler = new Handler(Looper.getMainLooper());
+        }
+        if (mClockTicker != null) {
+            mClockHandler.removeCallbacks(mClockTicker);
+        }
+        mClockTicker = new Runnable() {
+            @Override
+            public void run() {
+                java.util.Calendar now = java.util.Calendar.getInstance();
+                int hour = now.get(java.util.Calendar.HOUR_OF_DAY);
+                greeting.setText(hour < 12 ? "Good morning"
+                        : hour < 17 ? "Good afternoon" : "Good evening");
+                java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat(
+                        "h:mm a  \u00b7  EEE, MMM d", java.util.Locale.US);
+                time.setText(fmt.format(now.getTime()));
+                mClockHandler.postDelayed(this, 20000);
+            }
+        };
+        mClockTicker.run();
+        View dot = root.findViewById(R.id.roottube_live_dot);
+        if (dot != null && mLiveDotPulse == null) {
+            mLiveDotPulse = android.animation.ObjectAnimator.ofFloat(dot, "alpha", 1f, 0.2f);
+            mLiveDotPulse.setDuration(900);
+            mLiveDotPulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+            mLiveDotPulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            mLiveDotPulse.start();
+        }
+    }
+
 
     /**
      * One-time fast defaults: Cronet network engine (HTTP/3 to Google CDN)
@@ -247,6 +298,12 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
             animator.start();
         }
         setHeaderLabelsVisible(headersView, expanded);
+        if (mRootView != null) {
+            View clock = mRootView.findViewById(R.id.roottube_clock_block);
+            if (clock != null) {
+                clock.setVisibility(expanded ? View.GONE : View.VISIBLE);
+            }
+        }
     }
 
     private int currentContentMargin(float density, boolean expanded) {
@@ -666,6 +723,13 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
 
     @Override
     public void onDestroyView() {
+        if (mClockHandler != null && mClockTicker != null) {
+            mClockHandler.removeCallbacks(mClockTicker);
+        }
+        if (mLiveDotPulse != null) {
+            mLiveDotPulse.cancel();
+            mLiveDotPulse = null;
+        }
         mSectionFragmentFactory.cleanup();
 
         super.onDestroyView();
