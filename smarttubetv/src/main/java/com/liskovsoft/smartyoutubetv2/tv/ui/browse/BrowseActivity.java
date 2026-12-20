@@ -63,6 +63,29 @@ public class BrowseActivity extends LeanbackActivity {
                         if ((next == pill || next == mic) && next.requestFocus()) {
                             return true;
                         }
+                        // First-row cards: FocusFinder can pick a sidebar
+                        // icon above-left instead of the pill, so Up from
+                        // the first card went nowhere. If the focused card
+                        // sits in the first content row (top edge near the
+                        // top bar, right of the rail), the pill/mic are
+                        // truly next above: jump there directly. Rows
+                        // below keep normal Up-to-row-above behavior.
+                        if (isFirstContentRow(focused, pill)) {
+                            int[] pillLoc = new int[2];
+                            int[] micLoc = new int[2];
+                            int[] focusLoc = new int[2];
+                            pill.getLocationOnScreen(pillLoc);
+                            mic.getLocationOnScreen(micLoc);
+                            focused.getLocationOnScreen(focusLoc);
+                            int focusCenterX = focusLoc[0] + focused.getWidth() / 2;
+                            int pillCenterX = pillLoc[0] + pill.getWidth() / 2;
+                            int micCenterX = micLoc[0] + mic.getWidth() / 2;
+                            View target = Math.abs(focusCenterX - micCenterX)
+                                    < Math.abs(focusCenterX - pillCenterX) ? mic : pill;
+                            if (target.requestFocus()) {
+                                return true;
+                            }
+                        }
                     } else if (inTopBar && keyCode != KeyEvent.KEYCODE_DPAD_UP) {
                         // Down or Back from the top bar goes back to content.
                         View next = findNextFocus(focused, View.FOCUS_DOWN);
@@ -78,6 +101,20 @@ public class BrowseActivity extends LeanbackActivity {
             }
         }
         return super.dispatchKeyEvent(event);
+    }
+
+    private boolean isFirstContentRow(View focused, View pill) {
+        float density = getResources().getDisplayMetrics().density;
+        int[] focusLoc = new int[2];
+        int[] pillLoc = new int[2];
+        focused.getLocationOnScreen(focusLoc);
+        pill.getLocationOnScreen(pillLoc);
+        // Right of the collapsed rail (72dp) and top edge within the
+        // first row band below the top bar (pill bottom + ~190dp covers
+        // section title + card top; second row starts far lower).
+        return focusLoc[0] > 72 * density
+                && focusLoc[1] > pillLoc[1]
+                && focusLoc[1] < pillLoc[1] + pill.getHeight() + 190 * density;
     }
 
     private View findNextFocus(View focused, int direction) {

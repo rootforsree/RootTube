@@ -253,8 +253,218 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         //ExoPlayerInitializer.enableAudioFocus(mPlayer, false); // Disable focus in PIP
     }
 
-    public void onDispatchKeyEvent(KeyEvent event) {
-        // NOP
+    /**
+     * RootTube player navigation, matching real YouTube TV.
+     *
+     * The visible toolbar (transport circles + action pills) and the
+     * recommendations peek row live in an overlay sibling of the Leanback
+     * dock, so Leanback row focus jumps seek -> suggestions and never
+     * lands on the toolbar. Bridge the zones here, in activity dispatch,
+     * before Leanback sees the key:
+     *   Down: seek -> toolbar -> next videos -> suggestions rows
+     *   Up:   suggestions -> toolbar -> seek -> hide overlay
+     * Left/Right walk the toolbar in visual order; on the seek bar they
+     * keep their normal seek behavior, OK keeps pause/play.
+     * Returns true when the key was consumed.
+     */
+    private static final int[] TOOLBAR_IDS = {
+            R.id.player_channel_avatar, R.id.player_pill_description,
+            R.id.player_pill_subscribe, R.id.player_btn_prev,
+            R.id.player_btn_play_pause, R.id.player_btn_next,
+            R.id.player_pill_like, R.id.player_pill_dislike,
+            R.id.player_pill_cc, R.id.player_pill_speed,
+            R.id.player_pill_quality
+    };
+    private int mLastToolbarId = R.id.player_btn_play_pause;
+
+    public boolean onDispatchKeyEvent(KeyEvent event) {
+        if (event.getAction() != KeyEvent.ACTION_DOWN || getView() == null
+                || !isOverlayShown()) {
+            return false;
+        }
+        int keyCode = event.getKeyCode();
+        if (keyCode != KeyEvent.KEYCODE_DPAD_DOWN
+                && keyCode != KeyEvent.KEYCODE_DPAD_UP
+                && keyCode != KeyEvent.KEYCODE_DPAD_LEFT
+                && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT
+                && keyCode != KeyEvent.KEYCODE_BACK) {
+            return false;
+        }
+        View focused = getActivity() != null ? getActivity().getCurrentFocus() : null;
+        int zone = playerZone(focused);
+        if (zone == ZONE_NONE) {
+            return false;
+        }
+        if (zone == ZONE_TOOLBAR) {
+            mLastToolbarId = focused.getId();
+        }
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+                if (zone == ZONE_SEEK) {
+                    return focusToolbar();
+                }
+                if (zone == ZONE_TOOLBAR) {
+                    return focusNextVideos();
+                }
+                if (zone == ZONE_RECS) {
+                    // Below the peek row are the full suggestion rows.
+                    if (!isSuggestionsEmpty()) {
+                        setPlayerRowIndex(1);
+                        return true;
+                    }
+                    return true;
+                }
+                return false;
+            case KeyEvent.KEYCODE_DPAD_UP:
+                if (zone == ZONE_RECS) {
+                    return focusToolbar();
+                }
+                if (zone == ZONE_SUGGESTIONS) {
+                    if (getPlayerRowIndex() <= 1) {
+                        setPlayerRowIndex(0);
+                        getView().post(this::focusToolbar);
+                        return true;
+                    }
+                    return false;
+                }
+                if (zone == ZONE_TOOLBAR) {
+                    return focusSeek();
+                }
+                if (zone == ZONE_SEEK) {
+                    hideControlsOverlay(true);
+                    return true;
+                }
+                return false;
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+                if (zone == ZONE_TOOLBAR) {
+                    return moveInToolbar(keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1);
+                }
+                if (zone == ZONE_RECS) {
+                    return moveInRecs(focused, keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ? 1 : -1);
+                }
+                return false;
+            case KeyEvent.KEYCODE_BACK:
+                if (zone == ZONE_TOOLBAR || zone == ZONE_RECS) {
+                    return focusSeek();
+                }
+                return false;
+            default:
+                return false;
+        }
+    }
+
+    private static final int ZONE_NONE = 0;
+    private static final int ZONE_SEEK = 1;
+    private static final int ZONE_TOOLBAR = 2;
+    private static final int ZONE_RECS = 3;
+    private static final int ZONE_SUGGESTIONS = 4;
+
+    private int playerZone(View focused) {
+        if (focused == null) {
+            // Overlay up but nothing focused yet: treat as seek zone so
+            // Down still lands on the toolbar instead of suggestions.
+            return getPlayerRowIndex() == 0 ? ZONE_SEEK : ZONE_SUGGESTIONS;
+        }
+        int id = focused.getId();
+        if (id == R.id.playback_progress || id == R.id.top_edge) {
+            return ZONE_SEEK;
+        }
+        for (int toolbarId : TOOLBAR_IDS) {
+            if (id == toolbarId) {
+                return ZONE_TOOLBAR;
+            }
+        }
+        View recsRow = getView().findViewById(R.id.player_recs_row);
+        if (recsRow != null && isDescendant(focused, recsRow)) {
+            return ZONE_RECS;
+        }
+        View dock = getView().findViewById(R.id.playback_controls_dock);
+        if (dock != null && isDescendant(focused, dock)) {
+            return getPlayerRowIndex() == 0 ? ZONE_SEEK : ZONE_SUGGESTIONS;
+        }
+        return ZONE_NONE;
+    }
+
+    private boolean isDescendant(View view, View ancestor) {
+        View current = view;
+        while (current != null) {
+            if (current == ancestor) {
+                return true;
+            }
+            android.view.ViewParent parent = current.getParent();
+            current = parent instanceof View ? (View) parent : null;
+        }
+        return false;
+    }
+
+    private boolean focusToolbar() {
+        View target = getView().findViewById(mLastToolbarId);
+        if (target == null || target.getVisibility() != View.VISIBLE) {
+            target = getView().findViewById(R.id.player_btn_play_pause);
+        }
+        return target != null && target.requestFocus();
+    }
+
+    private boolean focusSeek() {
+        setPlayerRowIndex(0);
+        View seek = getView().findViewById(R.id.playback_progress);
+        if (seek != null && seek.requestFocus()) {
+            return true;
+        }
+        // Seek view may need a layout pass after the row scrolls back.
+        getView().post(() -> {
+            View s = getView() != null ? getView().findViewById(R.id.playback_progress) : null;
+            if (s != null) {
+                s.requestFocus();
+            }
+        });
+        return true;
+    }
+
+    private boolean focusNextVideos() {
+        android.widget.LinearLayout recsRow = getView().findViewById(R.id.player_recs_row);
+        if (recsRow != null && recsRow.getChildCount() > 0) {
+            View first = recsRow.getChildAt(0);
+            if (first.requestFocus()) {
+                return true;
+            }
+        }
+        if (!isSuggestionsEmpty()) {
+            setPlayerRowIndex(1);
+            return true;
+        }
+        return true;
+    }
+
+    private boolean moveInToolbar(int delta) {
+        int current = -1;
+        for (int i = 0; i < TOOLBAR_IDS.length; i++) {
+            if (TOOLBAR_IDS[i] == mLastToolbarId) {
+                current = i;
+                break;
+            }
+        }
+        int next = Math.max(0, Math.min(TOOLBAR_IDS.length - 1, current + delta));
+        View target = getView().findViewById(TOOLBAR_IDS[next]);
+        if (target != null && target.requestFocus()) {
+            mLastToolbarId = TOOLBAR_IDS[next];
+        }
+        return true;
+    }
+
+    private boolean moveInRecs(View focused, int delta) {
+        android.widget.LinearLayout recsRow = getView().findViewById(R.id.player_recs_row);
+        if (recsRow == null) {
+            return false;
+        }
+        int current = recsRow.indexOfChild(focused);
+        int next = Math.max(0, Math.min(recsRow.getChildCount() - 1, current + delta));
+        View target = recsRow.getChildAt(next);
+        if (target != null) {
+            target.requestFocus();
+        }
+        return true;
     }
 
     public void onDispatchTouchEvent(MotionEvent event) {
