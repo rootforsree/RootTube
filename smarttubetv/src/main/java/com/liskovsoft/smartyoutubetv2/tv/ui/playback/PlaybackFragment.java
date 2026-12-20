@@ -340,6 +340,13 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             // back on the seek bar. Showing again resets its timer.
             setOverlayAutoHide(false);
             tickle();
+            // PlayerUIController runs its own UI auto-hide timer,
+            // started by onControlsShown(true). Bridge keys never
+            // reach its onKeyDown, so reset that timer here or it
+            // hides the toolbar ~3s into walking it.
+            if (mPlaybackPresenter != null) {
+                mPlaybackPresenter.onControlsShown(true);
+            }
         }
         switch (keyCode) {
             case KeyEvent.KEYCODE_DPAD_DOWN:
@@ -1524,7 +1531,6 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
     @Override
     public void hideControlsOverlay(boolean runAnimation) {
-        Log.d(TAG, "RootTubeHide", new Exception("hide trace"));
         super.hideControlsOverlay(mIsUIAnimationsEnabled);
         syncPlayerScrim(false);
 
