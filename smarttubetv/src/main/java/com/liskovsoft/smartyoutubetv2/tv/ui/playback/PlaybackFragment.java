@@ -497,9 +497,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         android.widget.LinearLayout recsRow = getView().findViewById(R.id.player_recs_row);
         if (recsRow != null && recsRow.getChildCount() > 0) {
             View first = recsRow.getChildAt(0);
-            if (first.requestFocus()) {
-                return true;
-            }
+            first.post(() -> first.requestFocus());
+            return true;
         }
         if (!isSuggestionsEmpty()) {
             setPlayerRowIndex(1);
@@ -535,7 +534,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         int next = Math.max(0, Math.min(recsRow.getChildCount() - 1, current + delta));
         View target = recsRow.getChildAt(next);
         if (target != null) {
-            target.requestFocus();
+            final View t = target;
+            t.post(() -> t.requestFocus());
         }
         return true;
     }
