@@ -39,12 +39,9 @@ public class SurfacePlaybackFragment extends PlaybackSupportFragment {
         if (root == null) {
             throw new IllegalStateException("Can't create root of SurfacePlaybackFragment");
         }
-        // RootTube: always TextureView. SurfaceView on the Onn box goes to a
-        // hardware overlay plane: the TV shows it, but screencap captures a
-        // black frame, so player screenshots showed an empty black top.
-        // TextureView renders through the GPU into the view hierarchy, so
-        // the video picture is present in screenshots and under overlays.
-        mVideoSurfaceWrapper = new TextureViewWrapper(getContext(), root);
+        mVideoSurfaceWrapper = (PlayerTweaksData.instance(getContext()).isTextureViewEnabled() ||
+                PlayerData.instance(getContext()).getRotationAngle() != 0) ?
+                new TextureViewWrapper(getContext(), root) : new SurfaceViewWrapper(getContext(), root);
         mVideoSurfaceRoot = root.findViewById(com.liskovsoft.smartyoutubetv2.tv.R.id.surface_root);
         mVideoSurfaceRoot.addView(mVideoSurfaceWrapper.getSurfaceView(), 0);
         mVideoSurfaceRoot.setAspectRatioListener((targetAspectRatio, naturalAspectRatio, aspectRatioMismatch) -> scaleIfNeeded());

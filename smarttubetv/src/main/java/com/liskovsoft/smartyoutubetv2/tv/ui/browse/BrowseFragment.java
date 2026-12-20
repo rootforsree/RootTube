@@ -162,6 +162,80 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         if (mic != null) {
             mic.setOnClickListener(v -> SearchPresenter.instance(getContext()).startVoice());
         }
+        setupTopBarAutoHide(root);
+    }
+
+    private boolean mTopBarShown = true;
+
+    /**
+     * Real YouTube behavior: search, mic, clock, and logo hide once
+     * you scroll below the first row, and return at the top. Row
+     * index decides, never screen position. Sidebar focus keeps the
+     * current state, so opening the rail while scrolled does not
+     * bring the top bar back over the content.
+     */
+    private void setupTopBarAutoHide(View root) {
+        root.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, newFocus) -> {
+            if (newFocus == null) {
+                return;
+            }
+            int id = newFocus.getId();
+            if (id == R.id.roottube_search_pill || id == R.id.roottube_mic_button) {
+                setTopBarShown(root, true);
+                return;
+            }
+            int row = BrowseActivity.contentRowIndex(newFocus);
+            if (row == 0) {
+                setTopBarShown(root, true);
+            } else if (row > 0) {
+                setTopBarShown(root, false);
+            }
+        });
+    }
+
+    private void setTopBarShown(View root, boolean shown) {
+        if (shown == mTopBarShown
+                && root.findViewById(R.id.roottube_top_bar) != null
+                && (root.findViewById(R.id.roottube_top_bar).getVisibility() == View.VISIBLE) == shown) {
+            return;
+        }
+        mTopBarShown = shown;
+        int[] ids = {R.id.roottube_top_bar, R.id.roottube_top_logo};
+        for (int id : ids) {
+            View view = root.findViewById(id);
+            if (view == null) {
+                continue;
+            }
+            view.animate().cancel();
+            if (shown) {
+                view.setVisibility(View.VISIBLE);
+                view.setAlpha(0f);
+                view.animate().alpha(1f).setDuration(180).start();
+            } else {
+                view.animate().alpha(0f).setDuration(150)
+                        .withEndAction(() -> {
+                            if (!mTopBarShown) {
+                                view.setVisibility(View.INVISIBLE);
+                            }
+                        }).start();
+            }
+        }
+        View clock = root.findViewById(R.id.roottube_clock_block);
+        if (clock != null) {
+            clock.animate().cancel();
+            if (shown && !mSidebarExpanded) {
+                clock.setVisibility(View.VISIBLE);
+                clock.setAlpha(0f);
+                clock.animate().alpha(1f).setDuration(180).start();
+            } else {
+                clock.animate().alpha(0f).setDuration(150)
+                        .withEndAction(() -> {
+                            if (!mTopBarShown || mSidebarExpanded) {
+                                clock.setVisibility(View.INVISIBLE);
+                            }
+                        }).start();
+            }
+        }
     }
 
 
@@ -301,7 +375,7 @@ public class BrowseFragment extends BrowseSupportFragment implements BrowseView 
         if (mRootView != null) {
             View clock = mRootView.findViewById(R.id.roottube_clock_block);
             if (clock != null) {
-                clock.setVisibility(expanded ? View.GONE : View.VISIBLE);
+                clock.setVisibility(expanded || !mTopBarShown ? View.INVISIBLE : View.VISIBLE);
             }
         }
     }

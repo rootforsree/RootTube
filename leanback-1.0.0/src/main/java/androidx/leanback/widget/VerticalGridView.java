@@ -78,6 +78,11 @@ public class VerticalGridView extends BaseGridView {
         requestLayout();
     }
 
+    /** RootTube: current column count, for row-index focus logic. */
+    public int getNumColumns() {
+        return Math.max(1, mLayoutManager.mNumRows);
+    }
+
     /**
      * Sets the column width.
      *

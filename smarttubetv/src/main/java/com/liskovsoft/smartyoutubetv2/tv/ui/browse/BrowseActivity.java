@@ -5,6 +5,10 @@ import android.view.FocusFinder;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
+
+import androidx.leanback.widget.VerticalGridView;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.liskovsoft.sharedutils.helpers.MessageHelpers;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
@@ -59,18 +63,16 @@ public class BrowseActivity extends LeanbackActivity {
                         && pill.getVisibility() == View.VISIBLE) {
                     boolean inTopBar = focused == pill || focused == mic;
                     if (keyCode == KeyEvent.KEYCODE_DPAD_UP && !inTopBar) {
-                        View next = findNextFocus(focused, View.FOCUS_UP);
-                        if ((next == pill || next == mic) && next.requestFocus()) {
-                            return true;
+                        // Row index decides, never screen position: after
+                        // scrolling, row 2 sits where row 1 sat, and a
+                        // position band mistook it for the first row, so
+                        // Up jumped to Search instead of the row above.
+                        int rowIndex = contentRowIndex(focused);
+                        if (rowIndex > 0) {
+                            // Normal Leanback Up to the row above.
+                            return super.dispatchKeyEvent(event);
                         }
-                        // First-row cards: FocusFinder can pick a sidebar
-                        // icon above-left instead of the pill, so Up from
-                        // the first card went nowhere. If the focused card
-                        // sits in the first content row (top edge near the
-                        // top bar, right of the rail), the pill/mic are
-                        // truly next above: jump there directly. Rows
-                        // below keep normal Up-to-row-above behavior.
-                        if (isFirstContentRow(focused, pill)) {
+                        if (rowIndex == 0 || isFirstContentRow(focused, pill)) {
                             int[] pillLoc = new int[2];
                             int[] micLoc = new int[2];
                             int[] focusLoc = new int[2];
@@ -103,6 +105,42 @@ public class BrowseActivity extends LeanbackActivity {
         return super.dispatchKeyEvent(event);
     }
 
+
+    /**
+     * Adapter row index of the focused content card, or -1 when the
+     * focus is not in a content row (sidebar, top bar, dialogs).
+     * MultipleRows: VerticalGridView items are rows (1 column).
+     * Grid sections: items are cards, row = position / columns.
+     */
+    public static int contentRowIndex(View focused) {
+        if (focused == null) {
+            return -1;
+        }
+        int row = -1;
+        boolean inContent = false;
+        View child = focused;
+        ViewParent parent = focused.getParent();
+        while (parent instanceof View) {
+            View parentView = (View) parent;
+            if (parentView.getId() == R.id.browse_headers_dock) {
+                return -1;
+            }
+            if (parentView.getId() == R.id.scale_frame) {
+                inContent = true;
+            }
+            if (row == -1 && parentView instanceof VerticalGridView) {
+                int position = ((RecyclerView) parentView).getChildAdapterPosition(child);
+                if (position != RecyclerView.NO_POSITION) {
+                    int columns = Math.max(1, ((VerticalGridView) parentView).getNumColumns());
+                    row = position / columns;
+                }
+            }
+            child = parentView;
+            parent = parentView.getParent();
+        }
+        return inContent ? row : -1;
+    }
+
     private boolean isFirstContentRow(View focused, View pill) {
         float density = getResources().getDisplayMetrics().density;
         int[] focusLoc = new int[2];
@@ -110,11 +148,11 @@ public class BrowseActivity extends LeanbackActivity {
         focused.getLocationOnScreen(focusLoc);
         pill.getLocationOnScreen(pillLoc);
         // Right of the collapsed rail (72dp) and top edge within the
-        // first row band below the top bar (pill bottom + ~190dp covers
-        // section title + card top; second row starts far lower).
+        // first row band below the top bar. Fallback only, for views
+        // with no row index; row index is the primary test above.
         return focusLoc[0] > 72 * density
                 && focusLoc[1] > pillLoc[1]
-                && focusLoc[1] < pillLoc[1] + pill.getHeight() + 190 * density;
+                && focusLoc[1] < pillLoc[1] + pill.getHeight() + 90 * density;
     }
 
     private View findNextFocus(View focused, int direction) {
