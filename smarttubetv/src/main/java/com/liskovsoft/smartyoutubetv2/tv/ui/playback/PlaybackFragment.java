@@ -281,7 +281,11 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         if (event.getAction() != KeyEvent.ACTION_DOWN || getView() == null) {
             return false;
         }
-        if (!isOverlayShown()) {
+        View controlsOverlay = getView().findViewById(R.id.player_controls_overlay);
+        boolean overlayVisible = isOverlayShown()
+                || (controlsOverlay != null
+                    && controlsOverlay.getVisibility() == View.VISIBLE);
+        if (!overlayVisible) {
             // Down/Up with controls hidden: show controls on the seek
             // bar first, like real YouTube. Without this Leanback jumps
             // straight to the chapters/suggestions row.
@@ -414,7 +418,12 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         if (target == null || target.getVisibility() != View.VISIBLE) {
             target = getView().findViewById(R.id.player_btn_play_pause);
         }
-        return target != null && target.requestFocus();
+        if (target == null) {
+            return false;
+        }
+        final View t = target;
+        t.post(() -> t.requestFocus());
+        return true;
     }
 
     private boolean focusSeek() {
