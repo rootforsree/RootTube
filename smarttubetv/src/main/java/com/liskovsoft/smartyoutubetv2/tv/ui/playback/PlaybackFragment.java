@@ -276,6 +276,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             R.id.player_pill_quality
     };
     private int mLastToolbarId = R.id.player_btn_play_pause;
+    private long mControlsShownAtMs;
 
     public boolean onDispatchKeyEvent(KeyEvent event) {
         if (event.getAction() != KeyEvent.ACTION_DOWN || getView() == null) {
@@ -286,16 +287,35 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
                 || (controlsOverlay != null
                     && controlsOverlay.getVisibility() == View.VISIBLE);
         if (!overlayVisible) {
-            // Down/Up with controls hidden: show controls on the seek
-            // bar first, like real YouTube. Without this Leanback jumps
-            // straight to the chapters/suggestions row.
+            // Leanback overlay state lags the visible toolbar for a
+            // beat after showControls, so a quick second Down used to
+            // re-show the seek bar instead of landing on the toolbar.
+            // Within 15s of showing controls, Down means toolbar and
+            // Left/Right walk it, whatever the overlay flag says.
             int kc = event.getKeyCode();
-            if (kc == KeyEvent.KEYCODE_DPAD_DOWN || kc == KeyEvent.KEYCODE_DPAD_UP) {
+            boolean justShown = System.currentTimeMillis() - mControlsShownAtMs < 15000;
+            View focusedNow = getActivity() != null ? getActivity().getCurrentFocus() : null;
+            int zoneNow = playerZone(focusedNow);
+            if (justShown && kc == KeyEvent.KEYCODE_DPAD_DOWN && zoneNow == ZONE_SEEK) {
+                showControlsOverlay(true);
+                return focusToolbar();
+            }
+            if (justShown && zoneNow == ZONE_TOOLBAR
+                    && (kc == KeyEvent.KEYCODE_DPAD_LEFT || kc == KeyEvent.KEYCODE_DPAD_RIGHT
+                        || kc == KeyEvent.KEYCODE_DPAD_DOWN || kc == KeyEvent.KEYCODE_DPAD_UP)) {
+                showControlsOverlay(true);
+                // fall through to normal zone handling below
+            } else if (kc == KeyEvent.KEYCODE_DPAD_DOWN || kc == KeyEvent.KEYCODE_DPAD_UP) {
+                // Down/Up with controls hidden: show controls on the
+                // seek bar first, like real YouTube. Without this
+                // Leanback jumps straight to chapters/suggestions.
+                mControlsShownAtMs = System.currentTimeMillis();
                 showControls(true);
                 getView().post(this::focusSeek);
                 return true;
+            } else {
+                return false;
             }
-            return false;
         }
         int keyCode = event.getKeyCode();
         if (keyCode != KeyEvent.KEYCODE_DPAD_DOWN
