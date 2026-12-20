@@ -449,6 +449,9 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         if (mPlayerGlue != null) {
             mPlayerGlue.setControlsOverlayAutoHideEnabled(enable);
         }
+        // Glue path only reaches the host when its host is set; call
+        // the fragment method directly so mFadingEnabled really flips.
+        setControlsOverlayAutoHideEnabled(enable);
     }
 
     private boolean focusToolbar() {
