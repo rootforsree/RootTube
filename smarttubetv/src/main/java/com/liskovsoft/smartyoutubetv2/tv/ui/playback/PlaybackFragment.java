@@ -1782,16 +1782,29 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         }
     }
 
-    // Recommendations peek row: 256x144dp cards, 10dp gap, real suggestions.
+    private String mRecsForVideoId;
+
+    // Recommendations peek row: 256x144dp cards, 10dp gap, real
+    // suggestions only. Chapters arrive as their own group and must
+    // not fill the next-videos row.
     private void populateRecommendations(VideoGroup group) {
         try {
             if (getView() == null || getContext() == null || group == null || group.getVideos() == null) {
                 return;
             }
-            android.widget.LinearLayout row = getView().findViewById(R.id.player_recs_row);
-            if (row == null || row.getChildCount() > 0) {
+            if (group.getType() != com.liskovsoft.mediaserviceinterfaces.data.MediaGroup.TYPE_SUGGESTIONS) {
                 return;
             }
+            android.widget.LinearLayout row = getView().findViewById(R.id.player_recs_row);
+            if (row == null) {
+                return;
+            }
+            String videoId = getVideo() != null ? getVideo().videoId : null;
+            if (row.getChildCount() > 0 && videoId != null && videoId.equals(mRecsForVideoId)) {
+                return;
+            }
+            mRecsForVideoId = videoId;
+            row.removeAllViews();
             float density = getResources().getDisplayMetrics().density;
             int cardW = (int) (256 * density);
             int cardH = (int) (144 * density);
