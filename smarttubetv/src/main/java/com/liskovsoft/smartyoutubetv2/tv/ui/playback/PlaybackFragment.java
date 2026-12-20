@@ -282,12 +282,6 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         if (event.getAction() != KeyEvent.ACTION_DOWN || getView() == null) {
             return false;
         }
-        View dbgFocus = getActivity() != null ? getActivity().getCurrentFocus() : null;
-        Log.d(TAG, "RootTubeKey key=" + event.getKeyCode()
-                + " overlay=" + isOverlayShown()
-                + " row=" + getPlayerRowIndex()
-                + " focus=" + (dbgFocus != null ? dbgFocus.getId() : -1)
-                + " zone=" + playerZone(dbgFocus));
         View controlsOverlay = getView().findViewById(R.id.player_controls_overlay);
         boolean overlayVisible = isOverlayShown()
                 || (controlsOverlay != null
@@ -338,6 +332,14 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         }
         if (zone == ZONE_TOOLBAR) {
             mLastToolbarId = focused.getId();
+        }
+        if (zone == ZONE_TOOLBAR || zone == ZONE_RECS) {
+            // Re-show on every key: Leanback's pending auto-hide
+            // runnable still fires after disabling auto-hide, which
+            // hid the toolbar ~2s into walking it and dumped focus
+            // back on the seek bar. Showing again resets its timer.
+            showControlsOverlay(true);
+            setOverlayAutoHide(false);
         }
         switch (keyCode) {
             case KeyEvent.KEYCODE_DPAD_DOWN:
