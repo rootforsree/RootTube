@@ -338,8 +338,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
             // runnable still fires after disabling auto-hide, which
             // hid the toolbar ~2s into walking it and dumped focus
             // back on the seek bar. Showing again resets its timer.
-            showControlsOverlay(true);
             setOverlayAutoHide(false);
+            tickle();
         }
         switch (keyCode) {
             case KeyEvent.KEYCODE_DPAD_DOWN:
