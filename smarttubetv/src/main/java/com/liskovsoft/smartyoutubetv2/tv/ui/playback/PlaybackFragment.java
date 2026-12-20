@@ -282,6 +282,12 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         if (event.getAction() != KeyEvent.ACTION_DOWN || getView() == null) {
             return false;
         }
+        View dbgFocus = getActivity() != null ? getActivity().getCurrentFocus() : null;
+        Log.d(TAG, "RootTubeKey key=" + event.getKeyCode()
+                + " overlay=" + isOverlayShown()
+                + " row=" + getPlayerRowIndex()
+                + " focus=" + (dbgFocus != null ? dbgFocus.getId() : -1)
+                + " zone=" + playerZone(dbgFocus));
         View controlsOverlay = getView().findViewById(R.id.player_controls_overlay);
         boolean overlayVisible = isOverlayShown()
                 || (controlsOverlay != null
