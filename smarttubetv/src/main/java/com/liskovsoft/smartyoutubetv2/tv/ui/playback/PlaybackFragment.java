@@ -499,7 +499,21 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         // nightly-45/46 tests). The full suggestions row is the
         // real next-videos row, so land there.
         if (!isSuggestionsEmpty()) {
-            setPlayerRowIndex(1);
+            // Focus lives in the overlay, outside the dock, so a
+            // bare setSelectedPosition scrolls nothing and focus
+            // stays on the toolbar. Hand focus to the dock grid
+            // first, then select the suggestions row.
+            if (mRowsSupportFragment != null
+                    && mRowsSupportFragment.getVerticalGridView() != null) {
+                androidx.leanback.widget.VerticalGridView grid =
+                        mRowsSupportFragment.getVerticalGridView();
+                grid.post(() -> {
+                    grid.requestFocus();
+                    grid.setSelectedPosition(1);
+                });
+            } else {
+                setPlayerRowIndex(1);
+            }
             return true;
         }
         android.widget.LinearLayout recsRow = getView().findViewById(R.id.player_recs_row);
