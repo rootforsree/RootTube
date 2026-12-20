@@ -1524,6 +1524,7 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
     @Override
     public void hideControlsOverlay(boolean runAnimation) {
+        Log.d(TAG, "RootTubeHide", new Exception("hide trace"));
         super.hideControlsOverlay(mIsUIAnimationsEnabled);
         syncPlayerScrim(false);
 
