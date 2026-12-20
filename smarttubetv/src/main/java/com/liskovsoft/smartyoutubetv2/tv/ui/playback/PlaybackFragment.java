@@ -338,6 +338,14 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         }
         View focused = getActivity() != null ? getActivity().getCurrentFocus() : null;
         int zone = playerZone(focused);
+        Log.d(TAG, "RootTubeKey key=" + keyCode + " zone=" + zone
+                + " next=" + mNextVideosMode + " focus="
+                + (focused != null ? focused.getId() : -1));
+        if (zone == ZONE_NONE && mNextVideosMode) {
+            // Focus was lost while chrome hid; keys still mean the
+            // next-videos row, never a dead end.
+            zone = mNextFullSuggestions ? ZONE_SUGGESTIONS : ZONE_RECS;
+        }
         if (zone == ZONE_NONE) {
             return false;
         }
@@ -534,11 +542,34 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         mNextVideosMode = true;
         mNextFullSuggestions = !hasRecs;
         setOverlayAutoHide(false);
+        if (hasRecs) {
+            // Move focus onto the card first, while the toolbar is
+            // still visible, so hiding the toolbar group cannot
+            // drop focus and trigger a controls re-show.
+            focusRecCard(mLastRecIndex);
+        }
         showControlsOverlay(true);
         syncPlayerScrim(true);
-        if (hasRecs) {
-            focusRecCard(mLastRecIndex);
-        } else if (mRowsSupportFragment != null
+        Log.d(TAG, "RootTubeNext enter hasRecs=" + hasRecs);
+        // Re-apply once after layout: timers or focus watchdogs that
+        // re-show controls in the first beat must not win.
+        if (getView() != null) {
+            getView().postDelayed(() -> {
+                if (mNextVideosMode) {
+                    syncPlayerScrim(true);
+                    if (!mNextFullSuggestions) {
+                        View f = getActivity() != null
+                                ? getActivity().getCurrentFocus() : null;
+                        View row = getView() != null
+                                ? getView().findViewById(R.id.player_recs_row) : null;
+                        if (f == null || row == null || !isDescendant(f, row)) {
+                            focusRecCard(mLastRecIndex);
+                        }
+                    }
+                }
+            }, 350);
+        }
+        if (!hasRecs && mRowsSupportFragment != null
                 && mRowsSupportFragment.getVerticalGridView() != null) {
             androidx.leanback.widget.VerticalGridView grid =
                     mRowsSupportFragment.getVerticalGridView();
@@ -567,6 +598,8 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
         int clamped = Math.max(0, Math.min(recsRow.getChildCount() - 1, index));
         mLastRecIndex = clamped;
         View card = recsRow.getChildAt(clamped);
+        boolean ok = card.requestFocus();
+        Log.d(TAG, "RootTubeNext focusRec " + clamped + " ok=" + ok);
         card.post(() -> {
             card.requestFocus();
             View scroll = getView() != null
@@ -1601,6 +1634,13 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
 
     @Override
     public void hideControlsOverlay(boolean runAnimation) {
+        if (mNextVideosMode) {
+            // Next-videos row stays until the user presses Up or
+            // Back. Auto-hide timers must not kill the mode and
+            // dump the user back on the seek bar.
+            Log.d(TAG, "RootTubeNext hide ignored");
+            return;
+        }
         super.hideControlsOverlay(mIsUIAnimationsEnabled);
         syncPlayerScrim(false);
 
